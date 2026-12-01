@@ -1,6 +1,6 @@
 # Modern web guidance remediation — Goldilocks review
 
-**Status:** proposed
+**Status:** approved
 **Spec:** [kiran-brahma/microfeed#17 — Modern web guidance audit remediation](https://github.com/kiran-brahma/microfeed/issues/17)
 **Scope owner:** kiran-brahma/microfeed only. No reference in this document may be opened, linked, or cross-posted on microfeed/microfeed.
 
@@ -115,6 +115,8 @@ Vertical slices, blockers first. Each is independently demoable and fits one con
 12. **Rich-text sanitisation** — `HTMLRewriter` allowlist at the item and page write boundary, iframe restrictions, unit tests against stored-shape fixtures. No blockers.
 13. **Legacy JavaScript swaps** — copying sorts, structured clone, abort timeout, search-element wrappers. No blockers.
 
-## Open questions
+## Resolved questions
 
-1. **Iframe sources in the sanitiser allowlist.** Proposal: allow `iframe` only with a credential-free `https:` source, no `srcdoc`, no inline event attributes, and strip `allowfullscreen`. Stricter alternative: allow only known video hosts, which would break unknown legacy embeds. Approval of the proposal unblocks ticket 12; the rest of the effort is unaffected either way.
+1. **Iframe sources in the sanitiser allowlist.** Approved: allow `iframe` only with a credential-free `https:` source, no `srcdoc`, no inline event attributes, and strip `allowfullscreen`. Known-host allowlisting was rejected because it would break unknown legacy embeds. This unblocks ticket 12.
+
+No open questions block the ticket breakdown.
