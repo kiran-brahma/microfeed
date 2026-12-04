@@ -8,8 +8,17 @@
     </div>
     {{/image}}
     <h1 class="mf-item-title">{{title}}</h1>
+    {{#authors.0}}
+    <p class="mf-item-byline">
+      <span class="mf-byline-label">By</span>
+      {{#authors}}<span class="mf-item-byline-author">{{#url}}<a href="{{url}}" rel="author">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</span>{{/authors}}
+    </p>
+    {{/authors.0}}
     <div class="mf-item-meta">
-      <time datetime="{{date_published}}">{{_microfeed.date_published_short}}</time>
+      <span class="mf-item-date"><span class="mf-date-label">Published</span> <time datetime="{{date_published}}">{{_microfeed.date_published_short}}</time></span>
+      {{#date_updated}}
+      <span class="mf-item-date"><span class="mf-date-label">Updated</span> <time datetime="{{date_updated}}">{{_microfeed.date_updated_short}}</time></span>
+      {{/date_updated}}
       {{#_microfeed.duration_hhmmss}}
       &middot; {{_microfeed.duration_hhmmss}}
       {{/_microfeed.duration_hhmmss}}

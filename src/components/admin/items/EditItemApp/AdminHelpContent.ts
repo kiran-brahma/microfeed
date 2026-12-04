@@ -7,6 +7,7 @@ export const ITEM_CONTROLS = {
   IMAGE: 'item_image',
   MEDIA_FILE: 'item_media_file',
   PUB_DATE: 'item_pub_date',
+  UPDATED_DATE: 'item_updated_date',
   LINK: 'item_link',
   DESCRIPTION: 'item_description',
   GUID: 'item_guid',
@@ -57,6 +58,16 @@ export const CONTROLS_TEXTS_DICT = {
     text: "The date and time when an item was released.",
     rss: '<channel><item><pubDate>Wed, 30 Nov 2022 04:31:48 GMT</pubDate></item></channel>',
     json: '{ "items": [{"date_published": "2022-11-30T04:31:31.867Z", "_microfeed": {"date_published_ms": 1669782691867, "date_published_short": "Tue Nov 29 2022"}}] }',
+  },
+  [ITEM_CONTROLS.UPDATED_DATE]: {
+    linkName: 'Updated date',
+    modalTitle: 'Item / Updated date',
+    text: "An optional date and time when this item was last revised. " +
+      "Readers see it as an Updated date next to the Published date. " +
+      "Leave it empty to show only the Published date. " +
+      "The date is for readers; it does not change the item's place in the feed or its URL.",
+    rss: '<channel><item><pubDate>Wed, 30 Nov 2022 04:31:48 GMT</pubDate></item></channel>',
+    json: '{ "items": [{"date_published": "2022-11-30T04:31:31.867Z", "date_updated": "2023-01-15T09:00:00.000Z", "_microfeed": {"date_published_short": "Tue Nov 29 2022", "date_updated_short": "Sun Jan 15 2023"}}] }',
   },
   [ITEM_CONTROLS.LINK]: {
     linkName: 'Link',

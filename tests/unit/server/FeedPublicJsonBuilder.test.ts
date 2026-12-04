@@ -122,6 +122,99 @@ describe("public JSON item ordering", () => {
   });
 });
 
+describe("public JSON item Updated date", () => {
+  function buildItems(items: any[]) {
+    return new FeedPublicJsonBuilder(
+      {
+        channel: {title: "Example feed"},
+        items,
+        settings: {},
+      },
+      "https://feed.example.com",
+      new Request("https://feed.example.com/json/"),
+    ).getJsonData() as any;
+  }
+
+  it("exposes an author-set Updated date with a readable label", () => {
+    const updatedAt = Date.parse("2026-09-02T15:30:00.000Z");
+    const json = buildItems([{
+      dateUpdatedMs: updatedAt,
+      id: "revised",
+      pubDateMs: Date.parse("2026-08-13T10:00:00.000Z"),
+      status: STATUSES.PUBLISHED,
+      title: "Revised essay",
+    }]);
+
+    expect(json.items[0].date_updated).toBe("2026-09-02T15:30:00.000Z");
+    expect(json.items[0]._microfeed.date_updated_ms).toBe(updatedAt);
+    expect(json.items[0]._microfeed.date_updated_short)
+      .toBe("Wed Sep 02 2026");
+  });
+
+  it("omits the Updated date so themes show only the published date", () => {
+    const json = buildItems([{
+      id: "original",
+      pubDateMs: Date.parse("2026-08-13T10:00:00.000Z"),
+      status: STATUSES.PUBLISHED,
+      title: "Original essay",
+    }]);
+
+    expect(json.items[0]).not.toHaveProperty("date_updated");
+    expect(json.items[0]._microfeed).not.toHaveProperty("date_updated_ms");
+    expect(json.items[0]._microfeed).not.toHaveProperty("date_updated_short");
+  });
+});
+
+describe("public JSON item authors", () => {
+  function buildFeed(channel: any, item: any) {
+    return new FeedPublicJsonBuilder(
+      {
+        channel: {title: "Example feed", ...channel},
+        items: [{
+          id: "item",
+          pubDateMs: Date.parse("2026-08-13T10:00:00.000Z"),
+          status: STATUSES.PUBLISHED,
+          title: "Item",
+          ...item,
+        }],
+        settings: {},
+      },
+      "https://feed.example.com",
+      new Request("https://feed.example.com/json/"),
+    ).getJsonData() as any;
+  }
+
+  it("prefers an item's own authors over the channel authors", () => {
+    const json = buildFeed(
+      {authorIdentities: [{name: "Channel Author"}]},
+      {authorIdentities: [{name: "Item Author", url: "https://example.test/item/"}]},
+    );
+    expect(json.items[0].authors).toEqual([
+      {name: "Item Author", url: "https://example.test/item/"},
+    ]);
+  });
+
+  it("inherits the channel authors when the item has none", () => {
+    const json = buildFeed(
+      {authorIdentities: [{name: "Channel Author"}]},
+      {},
+    );
+    expect(json.items[0].authors).toEqual([{name: "Channel Author"}]);
+  });
+
+  it("falls back to the channel publisher as the primary author", () => {
+    const json = buildFeed({publisher: "Primary Author"}, {});
+    expect(json.items[0].authors).toEqual([{name: "Primary Author"}]);
+    expect(json._microfeed.authors).toEqual([{name: "Primary Author"}]);
+  });
+
+  it("omits authors when neither the item nor the channel sets one", () => {
+    const json = buildFeed({}, {});
+    expect(json.items[0]).not.toHaveProperty("authors");
+    expect(json._microfeed).not.toHaveProperty("authors");
+  });
+});
+
 afterEach(() => {
   vi.useRealTimers();
 });

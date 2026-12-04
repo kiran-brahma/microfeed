@@ -76,7 +76,11 @@ export default function SeoEditor({value, channel, itemId, feed, publicBucketUrl
     : channel?.image ? "Default: Using the channel image."
     : "No image set. The social preview will use text only.";
   const authors: Identity[] = value.authorIdentities ?? [];
-  const inheritedAuthors: Identity[] = channel?.authorIdentities ?? [];
+  const inheritedAuthors: Identity[] = channel?.authorIdentities?.length
+    ? channel.authorIdentities
+    : typeof channel?.publisher === "string" && channel.publisher.trim()
+      ? [{name: channel.publisher.trim()}]
+      : [];
   const seoUnavailableReason = seoAvailability?.status === "ready"
     ? null
     : seoAvailability?.reason;

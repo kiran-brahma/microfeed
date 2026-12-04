@@ -999,6 +999,25 @@ export default class EditItemApp extends React.Component<Props, any> {
                       }}
                     />
                   </div>
+                  <AdminDatetimePicker
+                    optional
+                    labelComponent={<AdminHelpLabel help={CONTROLS_TEXTS_DICT[ITEM_CONTROLS.UPDATED_DATE]}/>}
+                    value={item.dateUpdatedMs}
+                    onChange={(e: any) => {
+                      const value = e.target.value;
+                      const dateUpdatedMs = value
+                        ? datetimeLocalStringToMs(value)
+                        : Number.NaN;
+                      this.onUpdateItemMeta({
+                        'dateUpdatedMs': Number.isFinite(dateUpdatedMs) && dateUpdatedMs > 0
+                          ? dateUpdatedMs
+                          : undefined,
+                      });
+                    }}
+                    onClear={() => this.onUpdateItemMeta({'dateUpdatedMs': undefined})}
+                  />
+                </div>
+                <div className="mt-4">
                   <AdminInput
                     labelComponent={<AdminHelpLabel help={CONTROLS_TEXTS_DICT[ITEM_CONTROLS.LINK]}/>}
                     value={item.link || ""}

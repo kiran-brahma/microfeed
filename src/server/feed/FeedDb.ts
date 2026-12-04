@@ -614,6 +614,14 @@ export default class FeedDb {
       ...data
     } = item;
     const timestamp = (new Date()).toISOString();
+    // Keep the optional Updated date out of storage unless it is a real
+    // timestamp, so a cleared editor field cannot leave a null behind.
+    const dateUpdatedMs = Number(data.dateUpdatedMs);
+    if (Number.isFinite(dateUpdatedMs) && dateUpdatedMs > 0) {
+      data.dateUpdatedMs = dateUpdatedMs;
+    } else {
+      delete data.dateUpdatedMs;
+    }
     const description = Object.hasOwn(data, "description")
       ? sanitizeRichTextHtml(data.description)
       : undefined;

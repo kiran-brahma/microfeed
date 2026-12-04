@@ -39,7 +39,11 @@ The render context is the public JSON Feed plus `current_year`,
 supplies the current `page`, ordered `navigation_pages`, and Search page state
 when relevant. Items expose `categories` (array of `{id, name, slug}`) and
 `series` (`{id, kind, name, slug, series_number?}`) from the personal-site
-features. On item pages, use `items.0`; the old `item` alias is deprecated.
+features. `date_updated` and `_microfeed.date_updated_short` are present only
+when the author set an Updated date; otherwise the item has only its published
+date. `authors` contains the item's own authors, or the channel's authors, or
+the channel publisher as a final fallback. On item pages, use `items.0`; the old
+`item` alias is deprecated.
 
 The contact form renders on a Page whose slug is `contact` (the platform sets
 `is_contact_page`). It POSTs `name`, `email`, and `message` back to `/contact/`.

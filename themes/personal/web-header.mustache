@@ -146,13 +146,18 @@
     border-radius: 0.5rem;
   }
   .mf-feed-body { flex: 1; min-width: 0; }
+  .mf-feed-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.75rem;
+    margin-bottom: 0.35rem;
+  }
   .mf-feed-date {
-    display: block;
+    display: inline-block;
     font-size: 0.8rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--mf-muted);
-    margin-bottom: 0.35rem;
   }
   .mf-feed-title { font-size: 1.3rem; margin: 0 0 0.4rem; }
   .mf-feed-title a { color: var(--mf-text); }
@@ -184,18 +189,46 @@
 
   /* ---- Item ---- */
   .mf-back-link { display: block; margin: 1.5rem 0 1rem; font-size: 0.9rem; }
-  .mf-item-cover { margin: 0 0 1.5rem; }
+  .mf-item-cover { max-width: 30rem; margin: 0 0 1.5rem; }
   .mf-item-cover img {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 1;
     object-fit: cover;
     border-radius: 0.5rem;
     background: var(--mf-surface);
   }
   .mf-item-title { font-size: 2.1rem; margin: 0 0 0.75rem; }
-  .mf-item-meta { color: var(--mf-muted); font-size: 0.9rem; margin-bottom: 1rem; }
+  .mf-item-byline {
+    margin: 0 0 0.75rem;
+    color: var(--mf-muted);
+    font-size: 0.95rem;
+  }
+  .mf-item-byline a { color: var(--mf-text); }
+  .mf-item-byline a:hover { color: var(--mf-accent); }
+  .mf-byline-label {
+    margin-right: 0.3rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .mf-item-byline-author:not(:last-child)::after { content: ", "; }
+  .mf-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.9rem;
+    color: var(--mf-muted);
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+  }
+  .mf-date-label {
+    margin-right: 0.3rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
   .mf-item-meta .mf-chip { margin-right: 0.35rem; }
   .mf-item-series { margin: 0 0 1rem; font-size: 0.9rem; color: var(--mf-muted); }
   .mf-item-series strong { color: var(--mf-text); font-weight: 600; }
@@ -212,12 +245,12 @@
   .mf-player-image {
     display: block;
     width: 100%;
+    max-width: 34rem;
     height: auto;
-    aspect-ratio: 3 / 2;
-    max-height: 34rem;
+    aspect-ratio: 1;
     border-radius: 0.5rem;
     background: var(--mf-surface);
-    object-fit: contain;
+    object-fit: cover;
   }
   .mf-rich-content { font-size: 1.0625rem; }
   .mf-rich-content p { margin: 0 0 1.25rem; }

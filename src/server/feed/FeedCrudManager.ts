@@ -101,6 +101,27 @@ export default class FeedCrudManager {
       (internalSchema as any).pubDateMs = item.date_published_ms;
     }
 
+    // The author-set Updated date is optional. A null or empty value clears it
+    // so the item falls back to showing only its published date.
+    if (Object.hasOwn(item, "date_updated_ms")) {
+      (internalSchema as any).dateUpdatedMs =
+        typeof item.date_updated_ms === "number" &&
+        Number.isFinite(item.date_updated_ms) &&
+        item.date_updated_ms > 0
+          ? item.date_updated_ms
+          : undefined;
+    } else if (Object.hasOwn(item, "date_updated")) {
+      const value = item.date_updated;
+      if (value === null || value === undefined || value === "") {
+        (internalSchema as any).dateUpdatedMs = undefined;
+      } else if (typeof value === "string") {
+        const timestamp = Date.parse(value);
+        if (!Number.isNaN(timestamp)) {
+          (internalSchema as any).dateUpdatedMs = timestamp;
+        }
+      }
+    }
+
     if (!item._microfeed) {
       item._microfeed = {};
     }

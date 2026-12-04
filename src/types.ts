@@ -41,6 +41,7 @@ export interface FeedItem extends JsonObject {
   applySlug?: string;
   contentText?: string;
   createdAtMs?: number;
+  dateUpdatedMs?: number;
   id?: string;
   pubDateIsDraftDefault?: boolean;
   pubDateMs?: number;
