@@ -4,8 +4,17 @@
     <a class="item-back" href="{{home_page_url}}">All writing</a>
     <div class="item-head">
       <h1 class="item-title">{{title}}</h1>
+      {{#authors.0}}
+      <p class="item-byline">
+        <span class="date-label">By</span>
+        {{#authors}}<span class="item-byline-author">{{#url}}<a href="{{url}}" rel="author">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</span>{{/authors}}
+      </p>
+      {{/authors.0}}
       <p class="item-meta">
-        <time datetime="{{date_published}}">{{_microfeed.date_published_short}}</time>
+        <span class="item-date"><span class="date-label">Published</span> <time datetime="{{date_published}}">{{_microfeed.date_published_short}}</time></span>
+        {{#date_updated}}
+        <span class="item-date"><span class="date-label">Updated</span> <time datetime="{{date_updated}}">{{_microfeed.date_updated_short}}</time></span>
+        {{/date_updated}}
         {{#series}}
         <a href="{{url}}">{{#series_number}}Part {{series_number}} of {{/series_number}}{{name}}</a>
         {{/series}}

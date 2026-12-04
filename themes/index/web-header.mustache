@@ -268,7 +268,7 @@ p { text-wrap: pretty; }
 .entry-cover {
   position: relative;
   display: block;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1;
   overflow: hidden;
   background: var(--paper-2);
 }
@@ -314,6 +314,9 @@ p { text-wrap: pretty; }
 .entry-meta > * { color: var(--muted); text-decoration: none; }
 .entry-meta a:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: var(--rule-hair); }
 .entry-meta .entry-series { color: var(--ink-2); }
+.entry-date, .item-date { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.35em; }
+.date-label { color: var(--muted); }
+.item-date time, .entry-date time { font-variant-numeric: tabular-nums; }
 .entry-duration { font-variant-numeric: tabular-nums; }
 .pagination {
   display: flex;
@@ -344,6 +347,18 @@ p { text-wrap: pretty; }
   letter-spacing: -0.035em;
   line-height: 1.02;
 }
+.item-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35em;
+  margin: var(--space-sm) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.item-byline a { color: var(--ink-2); }
+.item-byline a:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: var(--rule-hair); }
+.item-byline-author:not(:last-child)::after { content: ", "; }
 .item-meta {
   display: flex;
   flex-wrap: wrap;
@@ -358,7 +373,9 @@ p { text-wrap: pretty; }
 .item-cover {
   position: relative;
   display: block;
-  aspect-ratio: 16 / 9;
+  width: 100%;
+  max-width: 46rem;
+  aspect-ratio: 1;
   margin-block: var(--space-2xl) 0;
   overflow: hidden;
   background: var(--paper-2);
@@ -380,7 +397,15 @@ p { text-wrap: pretty; }
   pointer-events: none;
 }
 .player { margin-block: var(--space-xl); }
-.player video, .player img { display: block; width: 100%; height: auto; }
+.player video { display: block; width: 100%; height: auto; }
+.player img {
+  display: block;
+  width: 100%;
+  max-width: 46rem;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--paper-2);
+}
 .prose {
   max-width: 65ch;
   margin-top: var(--space-2xl);
@@ -604,7 +629,6 @@ p { text-wrap: pretty; }
 
 @media (max-width: 60rem) {
   .entry { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
-  .entry-cover { aspect-ratio: 16 / 9; }
   .entry-meta { gap: var(--space-2xs); }
   .masthead { padding-block: var(--space-xl) var(--space-lg); }
   .masthead-note { margin-top: var(--space-md); }
