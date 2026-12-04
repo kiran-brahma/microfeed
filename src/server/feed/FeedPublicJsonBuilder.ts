@@ -138,7 +138,7 @@ export default class FeedPublicJsonBuilder {
     return publicContent;
   }
 
-  _buildPublicContentMicrofeedExtra(publicContent: any) {
+  _buildPublicContentMicrofeedExtra() {
     const channel = this.content.channel || {};
     const subscribeMethods = this.settings.subscribeMethods || {'methods': []};
     const channelAuthors = channel.authorIdentities?.length
@@ -248,7 +248,7 @@ export default class FeedPublicJsonBuilder {
     if (this.content.items_prev_cursor !== undefined && !this.forOneItem) {
       (microfeedExtra as any)['items_prev_cursor'] = this.content.items_prev_cursor;
       (microfeedExtra as any)['prev_url'] = buildItemPaginationUrl(
-        publicContent['feed_url'],
+        this.request.url,
         {
           legacySort: this.content.items_sort_order,
           order: this.content.items_order,
@@ -458,7 +458,7 @@ export default class FeedPublicJsonBuilder {
     //   publicContent.items.sort((a, b) => a['_microfeed']['date_published_ms'] - b['_microfeed']['date_published_ms']);
     // }
 
-    (publicContent as any)['_microfeed'] = this._buildPublicContentMicrofeedExtra(publicContent);
+    (publicContent as any)['_microfeed'] = this._buildPublicContentMicrofeedExtra();
     return publicContent;
   }
 }
