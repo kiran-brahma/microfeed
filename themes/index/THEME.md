@@ -25,9 +25,10 @@ before changing public layout, Pages, navigation, or search behavior.
 - **Layout**: one capped 1520px container with growing gutters; the feed is
   full-width rows on a 2fr / 7fr / 3fr grid of cover, title, and meta, parted by
   hairlines. The newest item is set a step larger.
-- **Images**: every cover prints as a duotone (grayscale plus a low-opacity
-  ultramarine multiply), so the writing leads and the pictures stay in the
-  sheet's ink.
+- **Images**: covers and image attachments print square (1:1). Covers add the
+  duotone treatment (grayscale plus a low-opacity ultramarine multiply), so the
+  writing leads and the pictures stay in the sheet's ink. Images inside the
+  post body keep their natural proportions.
 
 ## Edit and test loop
 
@@ -43,8 +44,11 @@ before changing public layout, Pages, navigation, or search behavior.
 The render context is the public JSON Feed plus `current_year`,
 `_theme.package_id`, `_theme.version`, `_theme.asset_base_url`, ordered
 `navigation_pages`, the current `page`, and Search state. Items expose
-`categories` and `series` (`name`, `url`, optional `series_number`). On item
-pages, use `items.0`.
+`categories`, `series` (`name`, `url`, optional `series_number`), and
+`authors`. A post prints its published date, its Updated date when
+`date_updated` is present, and an author byline that falls back from the item
+authors to the channel authors and then the channel publisher. On item pages,
+use `items.0`.
 
 The theme declares `fixtures/posts.json` as its preview fixture: eight real
 entries from the owner's site, used by Admin previews and `yarn preview`.

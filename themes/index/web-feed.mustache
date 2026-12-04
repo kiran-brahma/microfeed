@@ -26,7 +26,10 @@
         {{/image}}
         <h3 class="entry-title"><a href="{{_microfeed.web_url}}">{{title}}</a></h3>
         <div class="entry-meta">
-          <time datetime="{{date_published}}">{{_microfeed.date_published_short}}</time>
+          <span class="entry-date"><span class="date-label">Published</span> <time datetime="{{date_published}}">{{_microfeed.date_published_short}}</time></span>
+          {{#date_updated}}
+          <span class="entry-date"><span class="date-label">Updated</span> <time datetime="{{date_updated}}">{{_microfeed.date_updated_short}}</time></span>
+          {{/date_updated}}
           {{#series}}
           <a class="entry-series" href="{{url}}">{{#series_number}}Part {{series_number}} of {{/series_number}}{{name}}</a>
           {{/series}}
