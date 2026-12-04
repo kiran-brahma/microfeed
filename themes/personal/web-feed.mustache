@@ -23,7 +23,12 @@
         </a>
         {{/image}}
         <div class="mf-feed-body">
-          <time class="mf-feed-date" datetime="{{date_published}}">{{_microfeed.date_published_short}}</time>
+          <div class="mf-feed-dates">
+            <time class="mf-feed-date" datetime="{{date_published}}">Published {{_microfeed.date_published_short}}</time>
+            {{#date_updated}}
+            <time class="mf-feed-date" datetime="{{date_updated}}">Updated {{_microfeed.date_updated_short}}</time>
+            {{/date_updated}}
+          </div>
           <h2 class="mf-feed-title"><a href="{{_microfeed.web_url}}">{{title}}</a></h2>
           {{#content_text}}
           <p class="mf-feed-excerpt">{{content_text}}</p>

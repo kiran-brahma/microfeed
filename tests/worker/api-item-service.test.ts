@@ -120,6 +120,48 @@ describe("transport-neutral item service", () => {
     ).toBe(true);
   });
 
+  it("stores an author-set Updated date and clears it on request", async () => {
+    const {crud, database} = await databaseAndCrud();
+    const updatedAt = "2026-09-02T15:30:00.000Z";
+    const id = await createItem(crud, {
+      content_html: "<p>Revised essay</p>",
+      date_updated: updatedAt,
+      id: ITEM_ID,
+      title: "Revised essay",
+    });
+    const item = await database.getItemById(id);
+    expect(item?.dateUpdatedMs).toBe(Date.parse(updatedAt));
+
+    const publicFeed = await database.getPublicJsonData({
+      ...crud.feedContent,
+      items: [item],
+    }, true);
+    expect(publicFeed.items[0]).toMatchObject({
+      date_updated: updatedAt,
+      _microfeed: {
+        date_updated_ms: Date.parse(updatedAt),
+        date_updated_short: "Wed Sep 02 2026",
+      },
+    });
+    const parsedFeed = apiFeedSchema.safeParse(publicFeed);
+    expect(
+      parsedFeed.success,
+      parsedFeed.success ? undefined : JSON.stringify(parsedFeed.error.issues),
+    ).toBe(true);
+
+    const cleared = await updateItem(database, crud, id, {date_updated: null});
+    expect(cleared?.dateUpdatedMs).toBeUndefined();
+    const row = await env.FEED_DB.prepare(
+      "SELECT data FROM items WHERE id = ?",
+    ).bind(id).first<{data: string}>();
+    expect(JSON.parse(row!.data)).not.toHaveProperty("dateUpdatedMs");
+    const clearedFeed = await database.getPublicJsonData({
+      ...crud.feedContent,
+      items: [cleared],
+    }, true);
+    expect(clearedFeed.items[0]).not.toHaveProperty("date_updated");
+  });
+
   it("returns not found instead of creating mutation targets", async () => {
     const {crud, database} = await databaseAndCrud();
     expect(await updateItem(database, crud, ITEM_ID, {title: "Nope"}))

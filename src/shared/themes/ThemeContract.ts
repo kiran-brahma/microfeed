@@ -209,6 +209,8 @@ const themeItemExtraSchema = z.object({
   slug: z.string().optional(),
   date_published_ms: z.number().optional(),
   date_published_short: z.string().optional(),
+  date_updated_ms: z.number().optional(),
+  date_updated_short: z.string().optional(),
   duration_hhmmss: z.string().optional(),
   guid: z.string().optional(),
   is_first_image: z.boolean().optional().meta({
@@ -240,6 +242,7 @@ export const themeItemSchema = z.object({
   content_text: z.string().optional(),
   date_modified: z.string().optional(),
   date_published: z.string().optional(),
+  date_updated: z.string().optional(),
   external_url: z.string().optional(),
   id: z.string(),
   image: z.string().optional(),

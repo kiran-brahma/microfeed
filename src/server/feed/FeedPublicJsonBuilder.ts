@@ -44,6 +44,15 @@ export default class FeedPublicJsonBuilder {
     item.updatedDateRfc3339 = item.updatedAtMs
       ? msToRFC3339(item.updatedAtMs)
       : undefined;
+    const dateUpdatedMs = Number(item.dateUpdatedMs);
+    item.hasDateUpdated = Number.isFinite(dateUpdatedMs) && dateUpdatedMs > 0;
+    item.dateUpdatedMs = item.hasDateUpdated ? dateUpdatedMs : undefined;
+    item.dateUpdatedRfc3339 = item.hasDateUpdated
+      ? msToRFC3339(dateUpdatedMs)
+      : undefined;
+    item.dateUpdatedShort = item.hasDateUpdated
+      ? humanizeMs(dateUpdatedMs, timezone)
+      : undefined;
     item.descriptionText = String(item.contentText ?? "");
 
     if (item.image) {
@@ -132,11 +141,16 @@ export default class FeedPublicJsonBuilder {
   _buildPublicContentMicrofeedExtra(publicContent: any) {
     const channel = this.content.channel || {};
     const subscribeMethods = this.settings.subscribeMethods || {'methods': []};
+    const channelAuthors = channel.authorIdentities?.length
+      ? channel.authorIdentities
+      : channel.publisher
+        ? [{name: String(channel.publisher)}]
+        : undefined;
     const microfeedExtra: Record<string, any> = {
       seo: this._publicSeo(channel.seo),
       podcast: channel.podcast ?? undefined,
       publisher: { ...channel.publisherIdentity, name: channel.publisher || undefined },
-      authors: channel.authorIdentities?.length ? channel.authorIdentities : undefined,
+      ...(channelAuthors ? {authors: channelAuthors} : {}),
       microfeed_version: MICROFEED_VERSION,
       base_url: this.baseUrl,
       categories: [],
@@ -304,7 +318,15 @@ export default class FeedPublicJsonBuilder {
       (newItem as any)['external_url'] = mediaFile.url;
     }
 
-    const authors = jsonFeedAuthors(item.authorIdentities?.length ? item.authorIdentities : this.content.channel?.authorIdentities);
+    const authors = jsonFeedAuthors(
+      item.authorIdentities?.length
+        ? item.authorIdentities
+        : this.content.channel?.authorIdentities?.length
+          ? this.content.channel.authorIdentities
+          : this.content.channel?.publisher
+            ? [{name: String(this.content.channel.publisher)}]
+            : undefined,
+    );
     if (authors) (newItem as any).authors = authors;
 
     (newItem as any)['content_html'] = item.description || '';
@@ -356,6 +378,9 @@ export default class FeedPublicJsonBuilder {
     if (item.pubDateRfc3339) {
       (newItem as any)['date_published'] = item.pubDateRfc3339;
     }
+    if (item.dateUpdatedRfc3339) {
+      (newItem as any)['date_updated'] = item.dateUpdatedRfc3339;
+    }
     if (item.updatedDateRfc3339) {
       (newItem as any)['date_modified'] = item.updatedDateRfc3339;
     }
@@ -386,6 +411,10 @@ export default class FeedPublicJsonBuilder {
     }
     if (item.pubDateMs) {
       (_microfeed as any)['date_published_ms'] = item.pubDateMs;
+    }
+    if (item.hasDateUpdated) {
+      (_microfeed as any)['date_updated_short'] = item.dateUpdatedShort;
+      (_microfeed as any)['date_updated_ms'] = item.dateUpdatedMs;
     }
 
     (newItem as any)['_microfeed'] = _microfeed;

@@ -2,11 +2,13 @@ import {env} from "cloudflare:workers";
 import {beforeEach, describe, expect, it} from "vitest";
 import FeedDb from "@/server/feed/FeedDb";
 import FeedCrudManager from "@/server/feed/FeedCrudManager";
+import FeedPublicJsonBuilder from "@/server/feed/FeedPublicJsonBuilder";
 import FeedPublicRssBuilder from "@/server/feed/FeedPublicRssBuilder";
 import {createItem, deleteItem, updateItem} from "@/server/items/service";
 import {resolveItemRoute} from "@/server/items/urls";
 import {effectiveSocialImage, hasOtherCanonical, resolveMetadata} from "@/server/seo/metadata";
 import {apiFeedSchema} from "@/shared/ApiSchemas";
+import {STATUSES} from "@/shared/Constants";
 import {legacyItemPath} from "@/shared/ItemUrls";
 import {jsonFeedResponse, rssFeedResponse} from "@/server/feed/responses";
 import {createApiItem, updateApiItem, updateApiPrimaryChannel} from "@/server/api/handlers";
@@ -234,6 +236,34 @@ describe("server metadata", () => {
     const homepage = await resolveMetadata({feed, origin, headHtml: ""});
     expect(homepage.headHtml).toContain('"@type":"WebSite"');
     expect(homepage.headHtml).not.toContain('"author":');
+  });
+
+  it("uses the channel publisher as the visible article author when no author is set", async () => {
+    const feed = new FeedPublicJsonBuilder({
+      channel: {publisher: "Primary Author", title: "Channel"},
+      items: [{
+        description: "<p>Article body</p>",
+        id: "publisher-author",
+        pubDateMs: Date.parse("2026-08-13T10:00:00.000Z"),
+        status: STATUSES.PUBLISHED,
+        title: "Article",
+      }],
+      settings: {},
+    }, origin, new Request(origin)).getJsonData() as any;
+    expect(feed.items[0].authors).toEqual([{name: "Primary Author"}]);
+    const {headHtml} = await resolveMetadata({
+      feed,
+      item: feed.items[0],
+      origin,
+      headHtml: "",
+    });
+    const graph = JSON.parse(
+      headHtml.match(/<script type="application\/ld\+json">(.*?)<\/script>/su)![1]!,
+    )["@graph"];
+    expect(graph[1]).toMatchObject({
+      "@type": "BlogPosting",
+      author: [{name: "Primary Author"}],
+    });
   });
 
   it("uses a compact default description for every preview tag and preserves custom descriptions", async () => {

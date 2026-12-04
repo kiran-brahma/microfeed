@@ -98,6 +98,13 @@ export const apiItemInputSchema = z.object({
   }),
   date_published: z.iso.datetime().optional(),
   date_published_ms: z.number().int().nonnegative().optional(),
+  date_updated: z.iso.datetime().nullable().optional().meta({
+    description: "The date the author last revised this item, shown to readers as an Updated date. Send null or an empty value to clear it. Omit it to keep the saved value; an item without one shows only its published date.",
+    example: "2026-11-02T09:30:00.000Z",
+  }),
+  date_updated_ms: z.number().int().nonnegative().nullable().optional().meta({
+    description: "The Updated date as Unix milliseconds. Takes precedence over date_updated when both are sent. Null clears it.",
+  }),
   guid: z.string().optional(),
   id: z.string().optional(),
   image: z.url().optional().meta({
@@ -138,6 +145,7 @@ export const apiItemOutputSchema = apiItemInputSchema.extend({
   content_text: z.string(),
   date_modified: z.iso.datetime().optional(),
   date_published: z.iso.datetime().optional(),
+  date_updated: z.iso.datetime().optional(),
   id: z.string(),
   image: z.string().optional(),
   url: z.string().optional(),

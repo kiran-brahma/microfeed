@@ -575,6 +575,12 @@
             "date_published_short": {
               "type": "string"
             },
+            "date_updated_ms": {
+              "type": "number"
+            },
+            "date_updated_short": {
+              "type": "string"
+            },
             "duration_hhmmss": {
               "type": "string"
             },
@@ -710,6 +716,9 @@
           "type": "string"
         },
         "date_published": {
+          "type": "string"
+        },
+        "date_updated": {
           "type": "string"
         },
         "external_url": {
@@ -882,6 +891,12 @@
               "date_published_short": {
                 "type": "string"
               },
+              "date_updated_ms": {
+                "type": "number"
+              },
+              "date_updated_short": {
+                "type": "string"
+              },
               "duration_hhmmss": {
                 "type": "string"
               },
@@ -1017,6 +1032,9 @@
             "type": "string"
           },
           "date_published": {
+            "type": "string"
+          },
+          "date_updated": {
             "type": "string"
           },
           "external_url": {

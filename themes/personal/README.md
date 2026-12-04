@@ -8,7 +8,12 @@ A clean, minimal, writing-first personal website theme for microfeed
   the light tokens. There is no theme toggle; the theme uses CSS only.
 - Links, chips, series notes, and button text keep WCAG AA contrast in both
   schemes.
-- Writing-first feed: date, title, excerpt, category chips, and series notes.
+- Writing-first feed: Published date, and an Updated date when the author sets
+  one, plus title, excerpt, category chips, and series notes.
+- Item pages show a visible author byline. An item uses its own authors when
+  set, otherwise the channel's primary author.
+- One-to-one square images for feed thumbnails, item covers, and image
+  attachments; images inside the post body keep their natural proportions.
 - Podcast support: audio items render an inline player; video, document,
   image, and external-url items keep their native presentation.
 - Categories and series render on the feed and item pages.

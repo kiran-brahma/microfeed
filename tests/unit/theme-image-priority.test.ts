@@ -52,7 +52,8 @@ const themes: ThemeCase[] = [{
   reservedSpace: [
     /\.mf-rich-content img\s*\{[^}]*max-height/u,
     /\.mf-feed-cover img\s*\{[^}]*aspect-ratio:\s*1/u,
-    /\.mf-item-cover img\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/u,
+    /\.mf-item-cover img\s*\{[^}]*aspect-ratio:\s*1\b/u,
+    /\.mf-player-image\s*\{[^}]*aspect-ratio:\s*1\b/u,
     /\.mf-player video\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/u,
   ],
   stylesheet: "themes/personal/web-header.mustache",

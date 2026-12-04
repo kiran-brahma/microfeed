@@ -3,6 +3,7 @@
   "title": "Personal theme fixture",
   "description": "Representative content for Feed, Item, Page, navigation, and Search previews.",
   "home_page_url": "https://example.test/",
+  "authors": [{"name": "Kiran Brahma", "url": "https://example.test/about/"}],
   "items": [
     {
       "id": "essay-fixture",
@@ -11,6 +12,8 @@
       "content_html": "<p>This essay belongs to a series and carries two categories.</p>",
       "content_text": "This essay belongs to a series and carries two categories.",
       "date_published": "2026-08-13T10:00:00.000Z",
+      "date_updated": "2026-09-02T15:30:00.000Z",
+      "authors": [{"name": "Guest Contributor", "url": "https://example.test/guest/"}],
       "categories": [
         {"id": "cat-writing", "name": "Writing", "slug": "writing", "url": "https://example.test/category/writing/"},
         {"id": "cat-notes", "name": "Notes", "slug": "notes", "url": "https://example.test/category/notes/"}
@@ -23,7 +26,8 @@
         "url": "https://example.test/series/post/field-notes/",
         "series_number": 2
       },
-      "_microfeed": {"is_first_image": true, "web_url": "https://example.test/i/essay-fixture/"
+      "_microfeed": {"is_first_image": true, "web_url": "https://example.test/i/essay-fixture/",
+        "date_published_short": "Thu Aug 13 2026", "date_updated_short": "Wed Sep 02 2026"
       }
     },
     {
@@ -53,7 +57,8 @@
       "_microfeed": {
         "web_url": "https://example.test/i/podcast-fixture/",
         "is_audio": true,
-        "duration_hhmmss": "12:34"
+        "duration_hhmmss": "12:34",
+        "date_published_short": "Wed Aug 12 2026"
       }
     },
     {
@@ -62,7 +67,8 @@
       "content_text": "Use this longer description to verify excerpts, wrapping, and matched-text highlighting.",
       "date_published": "2026-08-11T08:00:00.000Z",
       "_microfeed": {
-        "web_url": "https://example.test/i/searchable-fixture/"
+        "web_url": "https://example.test/i/searchable-fixture/",
+        "date_published_short": "Tue Aug 11 2026"
       }
     }
   ]
