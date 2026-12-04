@@ -107,16 +107,24 @@ describe("public feed pagination links", () => {
     expect(theme).toContain('href="{{_microfeed.next_url}}"');
     expect(theme).toContain('href="{{_microfeed.prev_url}}"');
     expect(theme).not.toContain("sort={{_microfeed.items_sort_order}}");
+  });
 
+  it("keeps web pagination links on the page while older posts are open", () => {
     const nextCursor = encodeItemCursor(1_800_000_000_123, "item-a");
+    const prevCursor = encodeItemCursor(1_700_000_000_000, "item-b");
     const webJson = publicJson({
       items_next_cursor: nextCursor,
       items_order: ITEM_ORDERS.DESC,
+      items_prev_cursor: prevCursor,
       items_sort: ITEM_SORTS.PUBLISHED_AT,
-    }, new Request(`${baseUrl}/`));
+    }, new Request(`${baseUrl}/?next_cursor=${nextCursor}`));
+
     expect(webJson.next_url).toContain(`${baseUrl}/json/`);
     expect(webJson._microfeed.next_url).toBe(
       `${baseUrl}/?next_cursor=${nextCursor}&sort=published_at&order=desc`,
+    );
+    expect(webJson._microfeed.prev_url).toBe(
+      `${baseUrl}/?prev_cursor=${prevCursor}&sort=published_at&order=desc`,
     );
   });
 });
