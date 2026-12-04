@@ -31,17 +31,50 @@ async function saveItem(
   id: string,
   title: string,
   categories?: string[],
+  pubDateMs: number = Date.parse("2026-08-01T10:00:00.000Z"),
 ): Promise<void> {
   await db.putContent({
     item: {
       categories,
       description: `<p>${title}</p>`,
       id,
-      pubDateMs: Date.parse("2026-08-01T10:00:00.000Z"),
+      pubDateMs,
       status: STATUSES.PUBLISHED,
       title,
     },
   });
+}
+
+async function setItemsPerPage(db: FeedDb, itemsPerPage: number): Promise<void> {
+  const content = await db.getContent();
+  await db.putContent({
+    settings: {
+      webGlobalSettings: {
+        ...content.settings.webGlobalSettings,
+        itemsPerPage,
+      },
+    },
+  });
+}
+
+/** Decodes the HTML entities a theme applies to an attribute value. */
+function decodeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
+      String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, decimal) =>
+      String.fromCodePoint(Number(decimal)))
+    .replaceAll("&amp;", "&")
+    .replaceAll("&quot;", '"');
+}
+
+/** Returns the rendered pagination link as a plain URL. */
+function paginationHref(
+  html: string,
+  cursor: "next_cursor" | "prev_cursor",
+): string | undefined {
+  const match = html.match(new RegExp(`href="([^"]*${cursor}[^"]*)"`));
+  return match?.[1] ? decodeHtmlAttribute(match[1]) : undefined;
 }
 
 beforeEach(async () => {
@@ -207,5 +240,58 @@ describe("item category persistence", () => {
       "missing",
     );
     expect(result.kind).toBe("not-found");
+  });
+
+  it("paginates a category landing page over the category's own items", async () => {
+    const db = await database();
+    await setItemsPerPage(db, 1);
+    const essays = await createCategory(db.FEED_DB, {name: "Essays"});
+    await saveItem(
+      db,
+      "cat-page-1",
+      "Older essay",
+      [essays.id],
+      Date.parse("2026-08-01T10:00:00.000Z"),
+    );
+    await saveItem(
+      db,
+      "cat-page-2",
+      "Newer essay",
+      [essays.id],
+      Date.parse("2026-08-02T10:00:00.000Z"),
+    );
+    await saveItem(
+      db,
+      "cat-page-3",
+      "Unrelated post",
+      undefined,
+      Date.parse("2026-09-01T10:00:00.000Z"),
+    );
+
+    const first = await loadCategoryLandingPage(
+      env,
+      new Request(`${ORIGIN}/category/essays/`),
+      "essays",
+    );
+    expect(first.kind).toBe("page");
+    if (first.kind !== "page") return;
+    expect(first.layout.bodyHtml).toContain("Newer essay");
+    expect(first.layout.bodyHtml).not.toContain("Older essay");
+    expect(first.layout.bodyHtml).not.toContain("Unrelated post");
+
+    const nextHref = paginationHref(first.layout.bodyHtml, "next_cursor");
+    expect(nextHref).toBeTruthy();
+    expect(new URL(nextHref!).pathname).toBe("/category/essays/");
+
+    const second = await loadCategoryLandingPage(
+      env,
+      new Request(nextHref!),
+      "essays",
+    );
+    expect(second.kind).toBe("page");
+    if (second.kind !== "page") return;
+    expect(second.layout.bodyHtml).toContain("Older essay");
+    expect(second.layout.bodyHtml).not.toContain("Newer essay");
+    expect(paginationHref(second.layout.bodyHtml, "prev_cursor")).toBeTruthy();
   });
 });

@@ -1,7 +1,10 @@
 import OnboardingChecker from "@/server/feed/OnboardingUtils";
 import {CHANNEL_STATUSES, STATUSES} from "@/shared/Constants";
 import FeedCrudManager from "@/server/feed/FeedCrudManager";
-import FeedDb, {getFetchItemsParams} from "@/server/feed/FeedDb";
+import FeedDb, {
+  getFetchItemsParams,
+  type ItemsTaxonomyFilter,
+} from "@/server/feed/FeedDb";
 import {mediaBucket} from "@/server/media/storage";
 import type {
   AdminProtectionStatus,
@@ -21,6 +24,8 @@ export interface FeedQuery {
   itemsSort?: ItemSort;
   limit?: number;
   queryKwargs?: Record<string, unknown>;
+  /** Restricts the item query to one series or category landing page. */
+  taxonomy?: ItemsTaxonomyFilter;
 }
 
 export interface LoadedFeed {
@@ -37,13 +42,16 @@ export async function loadFeed(
 ): Promise<LoadedFeed> {
   const database = new FeedDb(runtimeEnv, request, publicCachePurger);
   const fetchItems = query && query.includeItems !== false
-    ? getFetchItemsParams(
-        request,
-        query.queryKwargs ?? {},
-        query.limit,
-        query.itemsSort,
-        query.itemsOrder,
-      )
+    ? {
+        ...getFetchItemsParams(
+          request,
+          query.queryKwargs ?? {},
+          query.limit,
+          query.itemsSort,
+          query.itemsOrder,
+        ),
+        ...(query.taxonomy ? {taxonomy: query.taxonomy} : {}),
+      }
     : null;
   const content = await database.getContent(
     fetchItems,
