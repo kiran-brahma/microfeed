@@ -31,17 +31,50 @@ async function saveItem(
   id: string,
   title: string,
   series?: unknown,
+  pubDateMs: number = Date.parse("2026-08-01T10:00:00.000Z"),
 ): Promise<void> {
   await db.putContent({
     item: {
       description: `<p>${title}</p>`,
       id,
-      pubDateMs: Date.parse("2026-08-01T10:00:00.000Z"),
+      pubDateMs,
       series,
       status: STATUSES.PUBLISHED,
       title,
     },
   });
+}
+
+async function setItemsPerPage(db: FeedDb, itemsPerPage: number): Promise<void> {
+  const content = await db.getContent();
+  await db.putContent({
+    settings: {
+      webGlobalSettings: {
+        ...content.settings.webGlobalSettings,
+        itemsPerPage,
+      },
+    },
+  });
+}
+
+/** Decodes the HTML entities a theme applies to an attribute value. */
+function decodeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
+      String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, decimal) =>
+      String.fromCodePoint(Number(decimal)))
+    .replaceAll("&amp;", "&")
+    .replaceAll("&quot;", '"');
+}
+
+/** Returns the rendered pagination link as a plain URL. */
+function paginationHref(
+  html: string,
+  cursor: "next_cursor" | "prev_cursor",
+): string | undefined {
+  const match = html.match(new RegExp(`href="([^"]*${cursor}[^"]*)"`));
+  return match?.[1] ? decodeHtmlAttribute(match[1]) : undefined;
 }
 
 beforeEach(async () => {
@@ -290,5 +323,83 @@ describe("item series persistence", () => {
       "missing",
     );
     expect(result.kind).toBe("not-found");
+  });
+
+  it("paginates a series landing page over the series' own items", async () => {
+    const db = await database();
+    await setItemsPerPage(db, 2);
+    const series = await createSeries(db.FEED_DB, {
+      kind: SERIES_KINDS.POST,
+      name: "Build Log",
+    });
+
+    await saveItem(
+      db,
+      "ser-page-1",
+      "Part one",
+      {id: series.id},
+      Date.parse("2026-08-01T10:00:00.000Z"),
+    );
+    await saveItem(
+      db,
+      "ser-page-2",
+      "Part two",
+      {id: series.id},
+      Date.parse("2026-08-02T10:00:00.000Z"),
+    );
+    await saveItem(
+      db,
+      "ser-page-3",
+      "Part three",
+      {id: series.id},
+      Date.parse("2026-08-03T10:00:00.000Z"),
+    );
+    // Newer unrelated posts must not fill the series page or its cursor.
+    for (let index = 1; index <= 4; index += 1) {
+      await saveItem(
+        db,
+        `ser-page-unrelated-${index}`,
+        `Unrelated post ${index}`,
+        undefined,
+        Date.parse(`2026-09-0${index}T10:00:00.000Z`),
+      );
+    }
+
+    const first = await loadSeriesLandingPage(
+      env,
+      new Request(`${ORIGIN}/series/post/build-log/`),
+      SERIES_KINDS.POST,
+      "build-log",
+    );
+    expect(first.kind).toBe("page");
+    if (first.kind !== "page") return;
+    expect(first.layout.title).toBe("Build Log");
+    expect(first.layout.bodyHtml).toContain("Part three");
+    expect(first.layout.bodyHtml).toContain("Part two");
+    expect(first.layout.bodyHtml).not.toContain("Part one");
+    expect(first.layout.bodyHtml).not.toContain("Unrelated post");
+
+    const nextHref = paginationHref(first.layout.bodyHtml, "next_cursor");
+    expect(nextHref).toBeTruthy();
+    expect(paginationHref(first.layout.bodyHtml, "prev_cursor")).toBeUndefined();
+    const nextUrl = new URL(nextHref!);
+    expect(nextUrl.pathname).toBe("/series/post/build-log/");
+
+    const second = await loadSeriesLandingPage(
+      env,
+      new Request(nextHref!),
+      SERIES_KINDS.POST,
+      "build-log",
+    );
+    expect(second.kind).toBe("page");
+    if (second.kind !== "page") return;
+    expect(second.layout.title).toBe("Build Log");
+    expect(second.layout.bodyHtml).toContain("Part one");
+    expect(second.layout.bodyHtml).not.toContain("Part three");
+    expect(second.layout.bodyHtml).not.toContain("Unrelated post");
+
+    const prevHref = paginationHref(second.layout.bodyHtml, "prev_cursor");
+    expect(prevHref).toBeTruthy();
+    expect(new URL(prevHref!).pathname).toBe("/series/post/build-log/");
   });
 });

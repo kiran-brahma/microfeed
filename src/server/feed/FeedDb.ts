@@ -40,6 +40,16 @@ import {
 } from "@/server/series/service";
 
 /**
+ * Narrows an item query to one series or category. Landing pages pass this so
+ * pagination counts and cursors cover the taxonomy's own items instead of the
+ * whole feed.
+ */
+export interface ItemsTaxonomyFilter {
+  id: string;
+  kind: "category" | "series";
+}
+
+/**
  * support url query parameters:
  * Canonical pagination uses sort=created_at|updated_at|published_at,
  * order=asc|desc, and Base64URL [timestamp, item ID] cursors. Explicit legacy
@@ -278,7 +288,7 @@ export default class FeedDb {
     things.forEach((thing: any) => {
       let sql = thing.sql ?? `SELECT * FROM ${thing.table}`;
       const whereList: any[] = [];
-      const bindList: any[] = [];
+      const bindList: any[] = [...(thing.prefixBinds ?? [])];
       if (thing.queryKwargs) {
         Object.keys(thing.queryKwargs).forEach((kwargKey: any) => {
           const kwargKeyComponents = kwargKey.split('__');
@@ -526,15 +536,27 @@ export default class FeedDb {
       }
       const pageLimit = fetchItemsParams.limit;
       const queryLimit = pageLimit === undefined ? undefined : pageLimit + 1;
-      itemJson = await this._getContent(
-        [{
-          table: 'items',
-          ...fetchItemsParams,
-          limit: queryLimit,
-          pageLimit,
-        }],
-        pagination,
-      );
+      const taxonomy = fetchItems.taxonomy as ItemsTaxonomyFilter | undefined;
+      const itemsQuery: Record<string, any> = {
+        table: 'items',
+        ...fetchItemsParams,
+        limit: queryLimit,
+        pageLimit,
+      };
+      if (taxonomy) {
+        const linkTable = taxonomy.kind === "series"
+          ? "item_series"
+          : "item_categories";
+        const linkColumn = taxonomy.kind === "series"
+          ? "series_id"
+          : "category_id";
+        itemsQuery.sql =
+          `SELECT items.* FROM items JOIN ${linkTable} ` +
+          `ON ${linkTable}.item_id = items.id ` +
+          `AND ${linkTable}.${linkColumn} = ?`;
+        itemsQuery.prefixBinds = [taxonomy.id];
+      }
+      itemJson = await this._getContent([itemsQuery], pagination);
     }
 
     return {...contentJson, ...itemJson};

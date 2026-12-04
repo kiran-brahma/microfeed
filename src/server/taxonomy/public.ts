@@ -35,14 +35,14 @@ export type TaxonomyLandingResult =
 interface LandingOptions {
   canonicalUrl: string;
   description: string;
-  items: Array<Record<string, unknown>>;
   title: string;
 }
 
 /**
  * Renders a category or series landing page by reusing the theme's feed
- * template with a filtered item list. The heading becomes the taxonomy name
- * and the list shows only the matching published items.
+ * template with the taxonomy's item page. The heading becomes the taxonomy
+ * name and the list shows only the matching published items, paginated with
+ * the same cursor links as the home page.
  */
 async function buildLandingLayout(
   runtimeEnv: Env,
@@ -64,12 +64,6 @@ async function buildLandingLayout(
       ...loaded.publicFeed,
       title: options.title,
       description: options.description || undefined,
-      items: options.items,
-      _microfeed: {
-        ...loaded.publicFeed._microfeed,
-        next_url: undefined,
-        prev_url: undefined,
-      },
     },
   );
   const theme = new Theme(
@@ -113,16 +107,13 @@ export async function loadCategoryLandingPage(
   request: Request,
   slug: string,
 ): Promise<TaxonomyLandingResult> {
+  const category = await getCategoryBySlug(runtimeEnv.FEED_DB, slug);
+  if (!category) return {kind: "not-found"};
   const loaded = await loadPublishedFeed(runtimeEnv, request, {
     includeActiveTheme: true,
+    taxonomy: {id: category.id, kind: "category"},
   });
   if (shouldHidePublicWeb(loaded.content)) return {kind: "not-found"};
-  const category = await getCategoryBySlug(loaded.database.FEED_DB, slug);
-  if (!category) return {kind: "not-found"};
-  const items = loaded.publicFeed.items.filter((item: any) =>
-    Array.isArray(item.categories) &&
-    item.categories.some((entry: any) => entry.slug === category.slug),
-  );
   const canonicalUrl = PUBLIC_URLS.webCategory(
     category.slug,
     new URL(request.url).origin,
@@ -132,7 +123,6 @@ export async function loadCategoryLandingPage(
     layout: await buildLandingLayout(runtimeEnv, request, loaded, {
       canonicalUrl,
       description: category.name,
-      items,
       title: category.name,
     }),
     status: 200,
@@ -145,15 +135,13 @@ export async function loadSeriesLandingPage(
   kind: SeriesKind,
   slug: string,
 ): Promise<TaxonomyLandingResult> {
+  const series = await getSeriesBySlug(runtimeEnv.FEED_DB, kind, slug);
+  if (!series) return {kind: "not-found"};
   const loaded = await loadPublishedFeed(runtimeEnv, request, {
     includeActiveTheme: true,
+    taxonomy: {id: series.id, kind: "series"},
   });
   if (shouldHidePublicWeb(loaded.content)) return {kind: "not-found"};
-  const series = await getSeriesBySlug(loaded.database.FEED_DB, kind, slug);
-  if (!series) return {kind: "not-found"};
-  const items = loaded.publicFeed.items.filter((item: any) =>
-    item.series && item.series.slug === series.slug,
-  );
   const canonicalUrl = PUBLIC_URLS.webSeries(
     series.kind,
     series.slug,
@@ -164,7 +152,6 @@ export async function loadSeriesLandingPage(
     layout: await buildLandingLayout(runtimeEnv, request, loaded, {
       canonicalUrl,
       description: series.description ?? series.name,
-      items,
       title: series.name,
     }),
     status: 200,
