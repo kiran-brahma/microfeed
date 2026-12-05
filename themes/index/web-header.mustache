@@ -69,6 +69,7 @@
 
   --gutter: clamp(1.25rem, 4.4vw, 4rem);
   --container: 1520px;
+  --measure: 65ch;
   --rule-hair: 1px;
   --radius: 0;
   --dur-micro: 120ms;
@@ -338,7 +339,7 @@ p { text-wrap: pretty; }
   text-decoration: none;
 }
 .item-back:hover { color: var(--ink); text-decoration: underline; }
-.item-head { max-width: 30ch; }
+.item-head { max-width: var(--measure); }
 .item-title {
   margin: 0;
   font-family: var(--font-display);
@@ -407,7 +408,7 @@ p { text-wrap: pretty; }
   background: var(--paper-2);
 }
 .prose {
-  max-width: 65ch;
+  max-width: var(--measure);
   margin-top: var(--space-2xl);
   font-size: var(--text-md);
   line-height: 1.62;
