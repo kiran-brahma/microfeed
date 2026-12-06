@@ -19,9 +19,9 @@ SELECT
   0,
   'Page not found',
   0,
-  CURRENT_TIMESTAMP,
-  CURRENT_TIMESTAMP,
-  CURRENT_TIMESTAMP
+  strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+  strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+  strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 WHERE NOT EXISTS (
   SELECT 1 FROM page_paths
   WHERE slug = '404' COLLATE NOCASE AND is_current = 1
@@ -45,8 +45,8 @@ SET
   show_in_navigation = 0,
   navigation_label = title,
   navigation_order = 0,
-  published_at = COALESCE(published_at, CURRENT_TIMESTAMP),
-  updated_at = CURRENT_TIMESTAMP
+  published_at = COALESCE(published_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 WHERE id = (
   SELECT page_id FROM page_paths
   WHERE slug = '404' COLLATE NOCASE AND is_current = 1

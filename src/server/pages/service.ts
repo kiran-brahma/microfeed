@@ -16,6 +16,7 @@ import {
 import type {AdminPageSummary} from "@/shared/AdminCollections";
 import {htmlToPlainText, randomShortUUID} from "@/shared/StringUtils";
 import {sanitizeRichTextHtml} from "@/shared/RichText";
+import {toW3CDatetime} from "@/shared/TimeUtils";
 import {storedThemeFromRow} from "@/shared/themes/ThemeRows";
 import type FeedDb from "@/server/feed/FeedDb";
 import {PUBLIC_CACHE_TAGS} from "@/server/cache/public-cache";
@@ -135,10 +136,16 @@ function pageFromRow(row: PageRow, baseUrl: string): PageRecord {
   return {
     content_html: String(row.content_html ?? ""),
     content_text: String(row.content_text ?? ""),
-    date_created: String(row.created_at),
-    date_modified: String(row.updated_at),
+    // Page dates are a public contract (the Page API documents RFC 3339 and the
+    // sitemap publishes updated_at as <lastmod>), so normalize rows written
+    // before timestamps were stored in one format.
+    date_created: toW3CDatetime(row.created_at) ?? String(row.created_at),
+    date_modified: toW3CDatetime(row.updated_at) ?? String(row.updated_at),
     ...(row.published_at
-      ? {date_published: String(row.published_at)}
+      ? {
+        date_published: toW3CDatetime(row.published_at) ??
+          String(row.published_at),
+      }
       : {}),
     id: String(row.id),
     is_not_found_page: isNotFoundPageSlug(row.slug),

@@ -3,6 +3,7 @@ import {
   datetimeLocalStringToMs,
   humanizeMs,
   msToDatetimeLocalString,
+  toW3CDatetime,
 } from "@/shared/TimeUtils";
 
 test('datetimeStringToMs', () => {
@@ -21,4 +22,22 @@ test('humanizeMs', () => {
   const timezone = 'Europe/Paris';
   const timezoneStr = 'Thu Feb 16 2023';
   expect(humanizeMs(ms, timezone)).toBe(timezoneStr);
+});
+
+test('toW3CDatetime normalizes sitemap timestamps', () => {
+  // SQLite's CURRENT_TIMESTAMP is UTC but Date.parse() reads it as local time.
+  expect(toW3CDatetime('2026-08-14 08:32:21')).toBe('2026-08-14T08:32:21.000Z');
+  expect(toW3CDatetime('2026-08-14 08:32:21.123')).toBe(
+    '2026-08-14T08:32:21.123Z',
+  );
+  expect(toW3CDatetime('2026-12-04T11:08:23.595Z')).toBe(
+    '2026-12-04T11:08:23.595Z',
+  );
+  expect(toW3CDatetime('2026-08-14T08:32:21+05:30')).toBe(
+    '2026-08-14T03:02:21.000Z',
+  );
+  expect(toW3CDatetime('')).toBeNull();
+  expect(toW3CDatetime('not a date')).toBeNull();
+  expect(toW3CDatetime(null)).toBeNull();
+  expect(toW3CDatetime(undefined)).toBeNull();
 });

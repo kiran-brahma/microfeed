@@ -57,7 +57,9 @@ const DEFAULT_SITEMAP_TEMPLATE = `<?xml version="1.0" encoding="UTF-8"?>
 {{#pages}}
   <url>
     <loc>{{url}}</loc>
+{{#date_modified}}
     <lastmod>{{date_modified}}</lastmod>
+{{/date_modified}}
   </url>
 {{/pages}}
 {{#items}}
