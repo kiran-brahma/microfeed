@@ -45,7 +45,8 @@ describe("repository management command", () => {
         "tests/unit/api-key-migration.test.ts " +
         "tests/unit/item-idempotency-migration.test.ts " +
         "tests/unit/item-search-migration.test.ts " +
-        "tests/unit/item-timestamp-migration.test.ts",
+        "tests/unit/item-timestamp-migration.test.ts " +
+        "tests/unit/page-timestamp-migration.test.ts",
     );
     expect(scripts["test:deploy:worker"]).toBe(
       "TZ=UTC vitest run --config vitest.worker.config.ts " +

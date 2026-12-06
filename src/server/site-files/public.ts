@@ -5,6 +5,7 @@ import {listPages} from "@/server/pages/service";
 import {defaultSiteFileTemplate} from "@/shared/SiteFileTemplates";
 import {SITE_FILE_TEMPLATE_COLLECTION_LIMIT} from "@/shared/SiteFiles";
 import {ITEM_ORDERS, ITEM_SORTS} from "@/shared/ItemPagination";
+import {toW3CDatetime} from "@/shared/TimeUtils";
 import {getRuntimeSiteFileByName} from "./service";
 import {
   renderSiteFileForRequest,
@@ -92,13 +93,16 @@ async function sitemapContent(
   xml += "</url>";
   for (const page of pages.items) {
     xml += `<url><loc>${escapeHtml(page.url)}</loc>`;
-    xml += `<lastmod>${escapeHtml(page.date_modified)}</lastmod></url>`;
+    const lastmod = toW3CDatetime(page.date_modified);
+    if (lastmod) xml += `<lastmod>${lastmod}</lastmod>`;
+    xml += "</url>";
   }
   for (const item of feed.items.filter((item) => !hasOtherCanonical(item)).slice(0, SITE_FILE_TEMPLATE_COLLECTION_LIMIT)) {
     const extra = item._microfeed ?? {};
+    const lastmod = toW3CDatetime(item.date_published);
     xml += `<url><loc>${escapeHtml(String(extra.web_url ?? ""))}</loc>`;
-    if (item.date_published) {
-      xml += `<lastmod>${escapeHtml(String(item.date_published))}</lastmod>`;
+    if (lastmod) {
+      xml += `<lastmod>${lastmod}</lastmod>`;
     }
     const attachments = Array.isArray(item.attachments)
       ? item.attachments as Array<Record<string, unknown>>
@@ -111,8 +115,8 @@ async function sitemapContent(
       } else if (mimeType.startsWith("video/")) {
         xml += "<video:video>" +
           `<video:title>${escapeHtml(String(item.title ?? ""))}</video:title>` +
-          (item.date_published
-            ? `<video:publication_date>${escapeHtml(String(item.date_published))}</video:publication_date>`
+          (lastmod
+            ? `<video:publication_date>${lastmod}</video:publication_date>`
             : "") +
           `<video:content_loc>${url}</video:content_loc></video:video>`;
       }

@@ -24,9 +24,9 @@ SELECT
     FROM pages
     WHERE status != 3 AND show_in_navigation = 1
   ),
-  CURRENT_TIMESTAMP,
-  CURRENT_TIMESTAMP,
-  CURRENT_TIMESTAMP
+  strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+  strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+  strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 WHERE NOT EXISTS (
   SELECT 1 FROM page_paths
   WHERE slug = 'contact' COLLATE NOCASE

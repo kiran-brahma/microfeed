@@ -299,6 +299,39 @@ describe("public Pages", () => {
     )).text()).not.toContain(`${ORIGIN}/404/`);
   });
 
+  it("publishes W3C lastmod values for Pages stored with legacy timestamps", async () => {
+    await activateV2();
+    const request = new Request(`${ORIGIN}/sitemap.xml`);
+    const db = await database("/sitemap.xml");
+    const page = await createPage(db, request, {
+      navigation_label: "Legacy lastmod",
+      slug: "legacy-lastmod",
+      status: "published",
+      title: "Legacy lastmod",
+    });
+    const sitemap = async () =>
+      await (await publicSiteFileResponse(env, request, "sitemap.xml")).text();
+
+    // SQLite's CURRENT_TIMESTAMP form, as written by the seeding migrations.
+    await env.FEED_DB.prepare(
+      "UPDATE pages SET updated_at = '2026-08-14 08:32:21' WHERE id = ?",
+    ).bind(page.id).run();
+    const normalized = await sitemap();
+    expect(normalized).toContain("legacy-lastmod");
+    expect(normalized).toContain(
+      "<lastmod>2026-08-14T08:32:21.000Z</lastmod>",
+    );
+    expect(normalized).not.toContain("2026-08-14 08:32:21");
+
+    await env.FEED_DB.prepare(
+      "UPDATE pages SET updated_at = 'not a date' WHERE id = ?",
+    ).bind(page.id).run();
+    const unparseable = await sitemap();
+    expect(unparseable).toContain("legacy-lastmod");
+    expect(unparseable).not.toContain("<lastmod>");
+    expect(unparseable).not.toContain("not a date");
+  });
+
   it("keeps v1 installations compatible and requires v2 only for publication", async () => {
     await activateV1();
     const request = new Request(`${ORIGIN}/about/`);

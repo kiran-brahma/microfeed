@@ -6,6 +6,7 @@ import {STATUSES} from "@/shared/Constants";
 import {getFetchItemsParams} from "@/server/feed/FeedDb";
 import type FeedDb from "@/server/feed/FeedDb";
 import {listPages} from "@/server/pages/service";
+import {toW3CDatetime} from "@/shared/TimeUtils";
 import {ITEM_ORDERS, ITEM_SORTS} from "@/shared/ItemPagination";
 import {
   SITE_FILE_TEMPLATE_COLLECTION_LIMIT,
@@ -146,10 +147,15 @@ export async function renderSiteFileForRequest(
     statuses: ["published"],
   });
   const publicPages = pagesResponse.items;
-  const pages = publicPages.map((page, index) => ({
-    ...page,
-    _loop: loopMetadata(index, publicPages.length),
-  }));
+  const pages = publicPages.map((page, index) => {
+    // A sitemap <lastmod> must be a W3C datetime; omit the date rather than
+    // publish a value search engines reject.
+    return {
+      ...page,
+      date_modified: toW3CDatetime(page.date_modified) ?? undefined,
+      _loop: loopMetadata(index, publicPages.length),
+    };
+  });
   const feedItems = (publicFeed.items ?? []).filter((item) => !input.allowLargeGeneratedSitemap || !hasOtherCanonical(item)).slice(
     0,
     SITE_FILE_TEMPLATE_COLLECTION_LIMIT,
