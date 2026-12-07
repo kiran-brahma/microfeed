@@ -66,7 +66,11 @@ async function buildLandingLayout(
       description: options.description || undefined,
     },
   );
-  const theme = new Theme(
+  // The taxonomy name belongs to the feed listing only. Site chrome such as
+  // the header wordmark and footer renders from the untouched site feed, so a
+  // series or category name can never replace the website name there.
+  const chromeFeed = loaded.publicFeed;
+  const landingTheme = new Theme(
     landingFeed,
     loaded.content.settings,
     null,
@@ -74,8 +78,16 @@ async function buildLandingLayout(
     assetBaseUrl,
     extraContext,
   );
-  const sharedTheme = new Theme(
-    landingFeed,
+  const chromeTheme = new Theme(
+    chromeFeed,
+    loaded.content.settings,
+    null,
+    loaded.content.activeTheme,
+    assetBaseUrl,
+    extraContext,
+  );
+  const chromeSharedTheme = new Theme(
+    chromeFeed,
     loaded.content.settings,
     CODE_TYPES.SHARED,
     loaded.content.activeTheme,
@@ -84,20 +96,20 @@ async function buildLandingLayout(
   );
   const webSettings = loaded.content.settings?.webGlobalSettings ?? {};
   return {
-    bodyEnd: theme.getWebBodyEnd().html,
-    bodyHtml: theme.getWebFeed().html,
-    bodyStart: theme.getWebBodyStart().html,
+    bodyEnd: chromeTheme.getWebBodyEnd().html,
+    bodyHtml: landingTheme.getWebFeed().html,
+    bodyStart: chromeTheme.getWebBodyStart().html,
     canonicalUrl: options.canonicalUrl,
     channelImage: String(loaded.content.channel?.image ?? ""),
     description: options.description,
     favicon: webSettings.favicon,
-    headHtml: theme.getWebHeader().html,
+    headHtml: landingTheme.getWebHeader().html,
     language: loaded.publicFeed.language,
     publicBucketUrl: webSettings.publicBucketUrl,
-    searchEnabled: theme.supportsPagesAndSearch(),
-    sharedBodyEnd: sharedTheme.getWebBodyEnd().html,
-    sharedBodyStart: sharedTheme.getWebBodyStart().html,
-    sharedHeadHtml: sharedTheme.getWebHeader().html,
+    searchEnabled: landingTheme.supportsPagesAndSearch(),
+    sharedBodyEnd: chromeSharedTheme.getWebBodyEnd().html,
+    sharedBodyStart: chromeSharedTheme.getWebBodyStart().html,
+    sharedHeadHtml: chromeSharedTheme.getWebHeader().html,
     title: options.title,
   };
 }
