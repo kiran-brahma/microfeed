@@ -283,6 +283,23 @@ describe("series service", () => {
       .get("ser-draft")?.series_number).toBe(1);
   });
 
+  it("resolves bulk item IDs without hitting the SQL variable limit", async () => {
+    const db = await database();
+    const series = await createSeries(db.FEED_DB, {
+      kind: SERIES_KINDS.POST,
+      name: "Essays",
+    });
+    await saveItem(db, "ser-bulk-1", "Bulk", {id: series.id});
+    const itemIds = [
+      "ser-bulk-1",
+      ...Array.from({length: 150}, (_, index) => `ser-bulk-missing-${index}`),
+    ];
+
+    const byItem = await seriesForItems(db.FEED_DB, itemIds);
+    expect(byItem.get("ser-bulk-1")?.series_number).toBe(1);
+    expect(byItem.size).toBe(1);
+  });
+
   it("clears the series assignment when asked", async () => {
     const db = await database();
     const series = await createSeries(db.FEED_DB, {
