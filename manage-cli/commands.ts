@@ -56,6 +56,7 @@ import {
 import {
   adminAuthMode,
   cloudflareAccountId,
+  customDomainHostnames,
   defaultLocalInstance,
   ensureLocalOnlyConfig,
   ensureWranglerConfig,
@@ -255,6 +256,7 @@ function instanceTargetMessage(config: MicrofeedConfig): string {
     : config.r2.setupMode === "disabled"
       ? "disabled"
       : "pending";
+  const domains = customDomainHostnames(config);
   return [
     `Instance: ${config.instanceName}`,
     `Worker: ${workerName(config)}`,
@@ -266,7 +268,9 @@ function instanceTargetMessage(config: MicrofeedConfig): string {
             `(${webhookState(config)})`,
         ]
       : ["Webhooks: not provisioned (explicit opt-in required)"]),
-    ...(config.customDomain ? [`Domain: ${config.customDomain}`] : []),
+    ...(domains.length > 0
+      ? [`${domains.length > 1 ? "Domains" : "Domain"}: ${domains.join(", ")}`]
+      : []),
   ].join("\n");
 }
 
@@ -3626,39 +3630,81 @@ export async function domainCommand(
       !await context.cloudflare.authOwner(config)
       ? await context.cloudflare.authPasswordSetup(config)
       : null;
-  const hostname = normalizeHostname(
-    flagString(context.flags, "hostname") ??
-    await askText("Custom domain hostname", config.customDomain ?? ""),
-  );
+  const providedHostnames = flagString(context.flags, "hostnames");
+  const providedHostname = flagString(context.flags, "hostname");
+  const requestedHostnames = providedHostnames === undefined
+    ? providedHostname === undefined
+      ? [await askText("Custom domain hostname", config.customDomain ?? "")]
+      : [providedHostname]
+    : providedHostnames.split(",");
+  const hostnames = [...new Set(
+    requestedHostnames
+      .map((value) => value.trim())
+      .filter(Boolean)
+      .map(normalizeHostname),
+  )];
+  if (hostnames.length === 0) {
+    throw new Error("Enter at least one custom domain hostname.");
+  }
+  const primaryHostname = hostnames[0]!;
   if (config.pagesProjectName) {
-    const pagesDomainAttached = await pagesDomainIsAttached(
-      context.cloudflare,
-      accountId,
-      config.pagesProjectName,
-      hostname,
-    );
-    if (pagesDomainAttached) {
-      prompts.note(
-        pagesDomainAttachedMessage(
-          accountId,
-          config.pagesProjectName,
-          hostname,
-        ),
-        "Manual Pages cutover required",
+    for (const hostname of hostnames) {
+      const pagesDomainAttached = await pagesDomainIsAttached(
+        context.cloudflare,
+        accountId,
+        config.pagesProjectName,
+        hostname,
       );
-      throw new Error(
-        `No changes were made. Run \`yarn manage domain\` again after ` +
-          `removing ${hostname} from Pages.`,
-      );
+      if (pagesDomainAttached) {
+        prompts.note(
+          pagesDomainAttachedMessage(
+            accountId,
+            config.pagesProjectName,
+            hostname,
+          ),
+          "Manual Pages cutover required",
+        );
+        throw new Error(
+          `No changes were made. Run \`yarn manage domain\` again after ` +
+            `removing ${hostname} from Pages.`,
+        );
+      }
     }
   }
-  config.customDomain = hostname;
+  const removedHostnames = customDomainHostnames(config).filter(
+    (hostname) => !hostnames.includes(hostname),
+  );
+  if (removedHostnames.length > 0 && !flagBoolean(context.flags, "yes")) {
+    const confirmed = await askConfirm(
+      `Detach ${removedHostnames.join(", ")} from ${workerName(config)}? ` +
+        `The remaining custom domains will be ${hostnames.join(", ")}.`,
+      false,
+    );
+    if (!confirmed) {
+      prompts.log.info("No changes were made.");
+      return;
+    }
+  }
+  config.customDomain = primaryHostname;
+  if (hostnames.length > 1) {
+    config.customDomains = hostnames;
+  } else {
+    delete config.customDomains;
+  }
   await generateWranglerConfig(config);
   await writeConfig(config);
   await deployConfiguredProject(context, config, false);
   markStep(config, "custom-domain-verified");
   await writeConfig(config);
-  prompts.log.success(`Custom domain verified: https://${hostname}`);
+  prompts.log.success(
+    `Custom domain verified: https://${primaryHostname}`,
+  );
+  if (hostnames.length > 1) {
+    prompts.log.info(
+      `Also attached to ${workerName(config)}: ` +
+        hostnames.slice(1).map((hostname) => `https://${hostname}`).join(", "),
+    );
+  }
 
   if (pendingPasswordSetup) {
     await issuePasswordSetupLink(context, config, {
@@ -3678,7 +3724,10 @@ export async function domainCommand(
     : null;
   const workerDashboard = workersAndPagesDashboardUrl(accountId);
   prompts.note(
-    `All public traffic now uses https://${hostname}. ` +
+    `The primary public address is now https://${primaryHostname}. ` +
+      (hostnames.length > 1
+        ? `The Worker also keeps ${hostnames.slice(1).join(", ")} attached. `
+        : "") +
       `${workersDevUrl ?? "The workers.dev address"} is disabled by default. ` +
       "You can enable it from the Cloudflare dashboard if needed:\n" +
       `${workerDashboard}\n\nSelect ${workerName(config)} → Settings → ` +
@@ -3689,7 +3738,7 @@ export async function domainCommand(
 
   if (!flagBoolean(context.flags, "yes")) {
     const adminUrl =
-      `https://${hostname}${adminBasePath(config.adminPath)}`;
+      `https://${primaryHostname}${adminBasePath(config.adminPath)}`;
     if (
       adminAuthMode(config) === "built-in" &&
       !await context.cloudflare.authOwner(config)
@@ -3702,7 +3751,7 @@ export async function domainCommand(
       return;
     }
     const protection = await anonymousAdminProtection(
-      `https://${hostname}`,
+      `https://${primaryHostname}`,
       config.adminPath,
       context.runner,
     );
@@ -4118,6 +4167,15 @@ export async function statusCommand(
         ? `Custom domain verified: ${verificationUrl}`
         : `Deployment verified: ${verificationUrl}`,
     );
+    const attachedDomains = customDomainHostnames(config);
+    if (attachedDomains.length > 1) {
+      prompts.log.info(
+        `Also attached: ${
+          attachedDomains.slice(1).map((hostname) => `https://${hostname}`)
+            .join(", ")
+        }`,
+      );
+    }
     if (builtInAuthEnabled && !owner) {
       const dashboardResponse = await verificationHttpGet(
         new URL(adminBasePath(config.adminPath), verificationUrl),
@@ -4341,7 +4399,7 @@ async function inspectDestroyTarget(
     );
   }
 
-  const expectedDomains = config.customDomain ? [config.customDomain] : [];
+  const expectedDomains = customDomainHostnames(config);
   const actualDomains = domains.map(({hostname}) => hostname);
   const normalizedExpectedDomains = normalizedHostnames(expectedDomains);
   const hasUnexpectedDomain = normalizedHostnames(actualDomains).some(
@@ -5609,13 +5667,6 @@ async function verifiedConnectionIdentity(
   worker: DiscoveredMicrofeedWorker,
   runner: CommandRunner,
 ): Promise<{baseUrl: string; instanceId: string}> {
-  if (worker.customDomains.length > 1) {
-    throw new Error(
-      `Worker \`${worker.workerName}\` has multiple custom domains. ` +
-        "microfeed cannot safely represent that routing configuration yet, " +
-        "so it was not connected.",
-    );
-  }
   const urls = [
     ...worker.customDomains.map((hostname) => `https://${hostname}`),
     ...(worker.workersDevUrl ? [worker.workersDevUrl] : []),
@@ -5838,6 +5889,9 @@ export async function connectCommand(
         : []),
     ],
     customDomain,
+    ...(selectedWorker.customDomains.length > 1
+      ? {customDomains: selectedWorker.customDomains}
+      : {}),
     deploymentEnvironment: preview ? "preview" : "production",
     d1: {
       id: selectedWorker.d1.id,

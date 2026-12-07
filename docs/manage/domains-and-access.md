@@ -29,6 +29,17 @@ checks the relationship between the Worker, Cloudflare zone, and desired route.
 If Cloudflare still needs DNS or certificate time, wait and run the command
 again rather than creating unrelated records by guesswork.
 
+One site can keep several custom hostnames. Pass them together and the first
+becomes the primary public address:
+
+```console
+npx @microfeed/cli manage domain --hostnames feed.example.com,www.feed.example.com
+```
+
+Use the plural form whenever more than one hostname should stay attached. A
+single `--hostname` replaces the saved set, so the command asks before detaching
+any hostname it omits.
+
 Afterward, open the public site, RSS feed, JSON feed, and dashboard at the new
 hostname.
 

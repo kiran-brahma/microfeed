@@ -4,6 +4,8 @@ import {describe, expect, it} from "vitest";
 
 import {
   adminAuthMode,
+  customDomainHostnames,
+  customDomainRoutes,
   requiredSecrets,
   webhookQueueName,
   workersCacheEnabled,
@@ -76,6 +78,42 @@ describe("Wrangler configuration template", () => {
       ...config,
       customDomain: "feed.example.com",
     })).toBe(false);
+  });
+
+  it("keeps every configured custom hostname in the deployed routes", () => {
+    const multiDomainConfig = {
+      ...config,
+      customDomain: "feed.example.com",
+      customDomains: [
+        "feed.example.com",
+        "www.feed.example.com",
+        "feed-old.example.com",
+      ],
+    };
+
+    expect(customDomainHostnames(multiDomainConfig)).toEqual([
+      "feed.example.com",
+      "www.feed.example.com",
+      "feed-old.example.com",
+    ]);
+    expect(customDomainRoutes(multiDomainConfig)).toEqual([
+      {custom_domain: true, pattern: "feed.example.com"},
+      {custom_domain: true, pattern: "www.feed.example.com"},
+      {custom_domain: true, pattern: "feed-old.example.com"},
+    ]);
+    expect(workersDevEnabled(multiDomainConfig)).toBe(false);
+  });
+
+  it("deduplicates and orders the primary hostname first", () => {
+    expect(customDomainHostnames({
+      ...config,
+      customDomain: "feed.example.com",
+      customDomains: [
+        "WWW.Feed.Example.com.",
+        "feed.example.com",
+        "www.feed.example.com",
+      ],
+    })).toEqual(["feed.example.com", "www.feed.example.com"]);
   });
 
   it("enables Workers Caching only for Cloudflare production", () => {
