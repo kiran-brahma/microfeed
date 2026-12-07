@@ -284,6 +284,10 @@ describe("item series persistence", () => {
 
   it("builds a series landing page with only its items", async () => {
     const db = await database();
+    const content = await db.getContent();
+    await db.putContent({
+      channel: {...content.channel, title: "Kiran Brahma"},
+    });
     const series = await createSeries(db.FEED_DB, {
       description: "A series about writing.",
       kind: SERIES_KINDS.POST,
@@ -307,6 +311,11 @@ describe("item series persistence", () => {
     );
     expect(result.layout.bodyHtml).toContain("In series");
     expect(result.layout.bodyHtml).not.toContain("Not in series");
+    // The listing heading carries the series name, but the site chrome keeps
+    // the website name instead of renaming the site to the series.
+    expect(result.layout.bodyHtml).toContain(">Essays<");
+    expect(result.layout.bodyStart).toContain('aria-label="Kiran Brahma home"');
+    expect(result.layout.bodyStart).not.toContain(">Essays<");
   });
 
   it("returns not-found for an unknown series slug", async () => {
