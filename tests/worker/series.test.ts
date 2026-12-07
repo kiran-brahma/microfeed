@@ -32,6 +32,7 @@ async function saveItem(
   title: string,
   series?: unknown,
   pubDateMs: number = Date.parse("2026-08-01T10:00:00.000Z"),
+  status: number = STATUSES.PUBLISHED,
 ): Promise<void> {
   await db.putContent({
     item: {
@@ -39,7 +40,7 @@ async function saveItem(
       id,
       pubDateMs,
       series,
-      status: STATUSES.PUBLISHED,
+      status,
       title,
     },
   });
@@ -169,45 +170,135 @@ describe("series service", () => {
     })).rejects.toBeInstanceOf(SeriesRequestError);
   });
 
-  it("assigns an item to a series with a number and clears it", async () => {
+  it("derives part numbers from publication order", async () => {
     const db = await database();
     const series = await createSeries(db.FEED_DB, {
       kind: SERIES_KINDS.POST,
       name: "Essays",
     });
+    await saveItem(db, "ser-order-1", "First", {id: series.id},
+      Date.parse("2026-08-01T10:00:00.000Z"));
+    await saveItem(db, "ser-order-2", "Second", {id: series.id},
+      Date.parse("2026-08-02T10:00:00.000Z"));
+    await saveItem(db, "ser-order-3", "Third", {id: series.id},
+      Date.parse("2026-08-03T10:00:00.000Z"));
+    // An item in another series, published earlier, must not shift these.
+    const other = await createSeries(db.FEED_DB, {
+      kind: SERIES_KINDS.POST,
+      name: "Notes",
+    });
+    await saveItem(db, "ser-other-1", "Elsewhere", {id: other.id},
+      Date.parse("2026-07-01T10:00:00.000Z"));
 
-    await assignItemSeries(db.FEED_DB, "ser-item-1", {
+    const byItem = await seriesForItems(db.FEED_DB, [
+      "ser-order-1",
+      "ser-order-2",
+      "ser-order-3",
+      "ser-other-1",
+    ]);
+    expect(byItem.get("ser-order-1")?.series_number).toBe(1);
+    expect(byItem.get("ser-order-2")?.series_number).toBe(2);
+    expect(byItem.get("ser-order-3")?.series_number).toBe(3);
+    expect(byItem.get("ser-other-1")?.series_number).toBe(1);
+  });
+
+  it("renumbers when an earlier-dated item joins the series", async () => {
+    const db = await database();
+    const series = await createSeries(db.FEED_DB, {
+      kind: SERIES_KINDS.POST,
+      name: "Essays",
+    });
+    await saveItem(db, "ser-later", "Later", {id: series.id},
+      Date.parse("2026-08-02T10:00:00.000Z"));
+    await saveItem(db, "ser-earlier", "Earlier", {id: series.id},
+      Date.parse("2026-08-01T10:00:00.000Z"));
+
+    const byItem = await seriesForItems(db.FEED_DB, [
+      "ser-later",
+      "ser-earlier",
+    ]);
+    expect(byItem.get("ser-earlier")?.series_number).toBe(1);
+    expect(byItem.get("ser-later")?.series_number).toBe(2);
+  });
+
+  it("breaks publication-date ties in a stable item order", async () => {
+    const db = await database();
+    const series = await createSeries(db.FEED_DB, {
+      kind: SERIES_KINDS.POST,
+      name: "Essays",
+    });
+    const sameDate = Date.parse("2026-08-01T10:00:00.000Z");
+    await saveItem(db, "ser-tie-b", "B", {id: series.id}, sameDate);
+    await saveItem(db, "ser-tie-a", "A", {id: series.id}, sameDate);
+
+    const byItem = await seriesForItems(db.FEED_DB, ["ser-tie-a", "ser-tie-b"]);
+    expect(byItem.get("ser-tie-a")?.series_number).toBe(1);
+    expect(byItem.get("ser-tie-b")?.series_number).toBe(2);
+  });
+
+  it("ignores a manually supplied number and clears the stored value", async () => {
+    const db = await database();
+    const series = await createSeries(db.FEED_DB, {
+      kind: SERIES_KINDS.POST,
+      name: "Essays",
+    });
+    await saveItem(db, "ser-manual", "Manual", {
       id: series.id,
-      series_number: 3,
+      series_number: 9,
     });
-    const byItem = await seriesForItems(db.FEED_DB, ["ser-item-1"]);
-    expect(byItem.get("ser-item-1")).toMatchObject({
-      series: {id: series.id, name: "Essays"},
-      series_number: 3,
+
+    const byItem = await seriesForItems(db.FEED_DB, ["ser-manual"]);
+    expect(byItem.get("ser-manual")?.series_number).toBe(1);
+    const row = await env.FEED_DB.prepare(
+      "SELECT series_number FROM item_series WHERE item_id = ?",
+    ).bind("ser-manual").first<{series_number: number | null}>();
+    expect(row?.series_number).toBeNull();
+  });
+
+  it("assigns no number until the item is published", async () => {
+    const db = await database();
+    const series = await createSeries(db.FEED_DB, {
+      kind: SERIES_KINDS.POST,
+      name: "Essays",
     });
+    await saveItem(
+      db,
+      "ser-draft",
+      "Draft",
+      {id: series.id},
+      Date.parse("2026-08-01T10:00:00.000Z"),
+      STATUSES.UNPUBLISHED,
+    );
+    expect((await seriesForItems(db.FEED_DB, ["ser-draft"]))
+      .get("ser-draft")?.series_number).toBeNull();
+
+    await saveItem(
+      db,
+      "ser-draft",
+      "Draft",
+      {id: series.id},
+      Date.parse("2026-08-01T10:00:00.000Z"),
+    );
+    expect((await seriesForItems(db.FEED_DB, ["ser-draft"]))
+      .get("ser-draft")?.series_number).toBe(1);
+  });
+
+  it("clears the series assignment when asked", async () => {
+    const db = await database();
+    const series = await createSeries(db.FEED_DB, {
+      kind: SERIES_KINDS.POST,
+      name: "Essays",
+    });
+    await saveItem(db, "ser-item-1", "Assigned", {id: series.id});
 
     await assignItemSeries(db.FEED_DB, "ser-item-1", null);
     expect(await seriesForItems(db.FEED_DB, ["ser-item-1"]))
       .not.toHaveProperty("ser-item-1");
   });
-
-  it("ignores invalid series numbers", async () => {
-    const db = await database();
-    const series = await createSeries(db.FEED_DB, {
-      kind: SERIES_KINDS.POST,
-      name: "Essays",
-    });
-    await assignItemSeries(db.FEED_DB, "ser-item-2", {
-      id: series.id,
-      series_number: -5,
-    });
-    const byItem = await seriesForItems(db.FEED_DB, ["ser-item-2"]);
-    expect(byItem.get("ser-item-2")?.series_number).toBeNull();
-  });
 });
 
 describe("item series persistence", () => {
-  it("round-trips series through putContent and getContent", async () => {
+  it("round-trips the derived series number through putContent and getContent", async () => {
     const db = await database();
     const series = await createSeries(db.FEED_DB, {
       kind: SERIES_KINDS.POST,
@@ -230,7 +321,7 @@ describe("item series persistence", () => {
       kind: SERIES_KINDS.POST,
       name: "Essays",
       slug: "essays",
-      series_number: 2,
+      series_number: 1,
     });
   });
 
@@ -278,7 +369,8 @@ describe("item series persistence", () => {
       slug: "essays",
       url: "https://feed.example.com/series/post/essays/",
       description: "A series about writing.",
-      series_number: 4,
+      // The saved 4 is ignored; the only published item is part 1.
+      series_number: 1,
     });
   });
 

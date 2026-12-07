@@ -1,8 +1,8 @@
+import {STATUSES} from "@/shared/Constants";
 import {
   normalizeSeriesDescription,
   normalizeSeriesKind,
   normalizeSeriesName,
-  normalizeSeriesNumber,
   normalizeSeriesSlug,
   seriesSlugFromName,
   type ItemSeriesRecord,
@@ -206,7 +206,9 @@ export async function deleteSeries(
 
 /**
  * Replaces the series assignment for one item. Passing an empty value clears
- * the assignment; a series number is optional and must be a positive integer.
+ * the assignment. The part number is not stored: it is derived from the item's
+ * place in the series' publication order, so any incoming number is ignored
+ * and the former manual value is cleared.
  */
 export async function assignItemSeries(
   database: D1Database,
@@ -221,21 +223,26 @@ export async function assignItemSeries(
       .bind(itemId).run();
     return;
   }
-  const seriesNumber = normalizeSeriesNumber(
-    (series as {series_number?: unknown})?.series_number,
-  );
   await database.prepare(`
     INSERT INTO item_series (item_id, series_id, series_number)
-    VALUES (?, ?, ?)
+    VALUES (?, ?, NULL)
     ON CONFLICT (item_id) DO UPDATE SET
       series_id = excluded.series_id,
-      series_number = excluded.series_number
-  `).bind(itemId, seriesId, seriesNumber).run();
+      series_number = NULL
+  `).bind(itemId, seriesId).run();
 }
 
 /**
  * Returns a map of item ID to its series assignment for the given item IDs.
  * Items without a series are absent from the map.
+ *
+ * `series_number` is the item's position among the series' published items,
+ * ordered by publication date and then item ID. It is computed on every read,
+ * so adding an earlier-dated item or changing a publication date renumbers the
+ * series without a migration or a manual edit. Unpublished and unlisted items
+ * have no public position and therefore report `null`; the column in
+ * `item_series` is retained only for databases written before numbering became
+ * automatic.
  */
 export async function seriesForItems(
   database: D1Database,
@@ -245,12 +252,32 @@ export async function seriesForItems(
   if (itemIds.length === 0) return byItem;
   const placeholders = itemIds.map(() => "?").join(", ");
   const result = await database.prepare(`
-    SELECT isr.item_id, isr.series_number, s.id, s.kind, s.name, s.slug,
-      s.description, s.created_at, s.updated_at
+    SELECT isr.item_id, s.id, s.kind, s.name, s.slug, s.description,
+      s.created_at, s.updated_at,
+      CASE
+        WHEN i.status = ? AND i.pub_date IS NOT NULL THEN (
+          SELECT COUNT(*)
+          FROM item_series peers
+          JOIN items peer_items ON peer_items.id = peers.item_id
+          WHERE peers.series_id = isr.series_id
+            AND peer_items.status = ?
+            AND peer_items.pub_date IS NOT NULL
+            AND (
+              peer_items.pub_date < i.pub_date
+              OR (peer_items.pub_date = i.pub_date AND peer_items.id <= i.id)
+            )
+        )
+        ELSE NULL
+      END AS series_number
     FROM item_series isr
     JOIN series s ON s.id = isr.series_id
+    JOIN items i ON i.id = isr.item_id
     WHERE isr.item_id IN (${placeholders})
-  `).bind(...itemIds).all();
+  `).bind(
+    STATUSES.PUBLISHED,
+    STATUSES.PUBLISHED,
+    ...itemIds,
+  ).all();
   for (const row of result.results as Array<Record<string, unknown>>) {
     const itemId = String(row.item_id);
     byItem.set(itemId, {

@@ -52,8 +52,6 @@ export interface ChecklistItem {
   content_html: string;
   pub_date_ms?: number;
   seo_description?: string;
-  series_id?: string;
-  series_number?: number | null;
   slug?: string;
   title: string;
 }
@@ -396,20 +394,6 @@ export function checkItemForPublication(
       "categories",
       "Choose at least one category.",
       "missing-category",
-      CHECKLIST_SEVERITIES.BLOCK,
-    ));
-  }
-
-  if (
-    item.series_id &&
-    (item.series_number === undefined ||
-      item.series_number === null ||
-      item.series_number < 1)
-  ) {
-    findings.push(finding(
-      "series.series_number",
-      "A series item needs a series number.",
-      "missing-series-number",
       CHECKLIST_SEVERITIES.BLOCK,
     ));
   }

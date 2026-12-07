@@ -110,7 +110,8 @@ Every change is sent to my fork not to the main repo
   migration `0018`). Series are typed `post` or `podcast` so posts and
   podcasts keep separate series. Admin page under `[adminPath]/series/`;
   service `src/server/series/service.ts`; shared types `src/shared/Series.ts`.
-  An item belongs to at most one series with an optional series number.
+  An item belongs to at most one series. The part number is derived on read
+  from the item's position in publication order, never entered by hand.
 - **Contact form** — public form (name/email/message) saved to
   `contact_messages` (migration `0019`). Bundled themes post the form back to
   the contact Page (`/contact/`), which `handlePublicPageRequest` in

@@ -247,7 +247,7 @@ export const OPENAPI_DOCUMENT = createDocument({
           "Findings are advisory to the caller and never block a write. Send the " +
           "same item input as item creation or update; include the item id to " +
           "exclude that item's own URL from the slug-collision check. The " +
-          "versioned item contract does not carry categories or series, so the " +
+          "versioned item contract does not carry categories, so the " +
           "missing-category finding is expected for API-written items until the " +
           "dashboard editor assigns one. Internal link checks use only the paths " +
           "this instance can enumerate, so an unrecognised asset or API path is " +
