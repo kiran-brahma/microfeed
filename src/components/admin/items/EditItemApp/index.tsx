@@ -381,8 +381,6 @@ export default class EditItemApp extends React.Component<Props, any> {
 
   checklistFindings(): ChecklistFinding[] {
     const item = this.state.item;
-    const seriesId = itemSeriesId(item);
-    const seriesNumber = itemSeriesNumber(item);
     return checkItemForPublication({
       categories: itemCategoryIds(item),
       content_html: String(item.description ?? ""),
@@ -392,8 +390,6 @@ export default class EditItemApp extends React.Component<Props, any> {
       ...(typeof item.seo?.description === "string"
         ? {seo_description: item.seo.description}
         : {}),
-      ...(seriesId ? {series_id: seriesId} : {}),
-      ...(seriesNumber !== "" ? {series_number: Number(seriesNumber)} : {}),
       ...(typeof item.applySlug === "string" ? {slug: item.applySlug} : {}),
       title: String(item.title ?? ""),
     }, {
@@ -1146,16 +1142,10 @@ export default class EditItemApp extends React.Component<Props, any> {
                       id="item-series"
                       onChange={(event) => {
                         const value = event.target.value;
-                        const current = item.series as Record<string, unknown> | null;
+                        // Drop any previously loaded part number: the server
+                        // derives the new number from publication order.
                         this.onUpdateItemMeta({
-                          series: value
-                            ? {
-                                ...(current && typeof current === "object"
-                                  ? current
-                                  : {}),
-                                id: value,
-                              }
-                            : null,
+                          series: value ? {id: value} : null,
                         });
                       }}
                       value={selectedId ?? ""}
@@ -1174,30 +1164,19 @@ export default class EditItemApp extends React.Component<Props, any> {
                     )}
                   </div>
                   <div className="grid gap-2">
-                    <label className="text-sm font-medium" htmlFor="item-series-number">
-                      Series number
-                    </label>
-                    <input
-                      className="rounded-[10px] border bg-card px-3 py-2 text-sm"
-                      data-checklist-field="series.series_number"
-                      id="item-series-number"
-                      min="1"
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        const current = item.series as Record<string, unknown> | null;
-                        this.onUpdateItemMeta({
-                          series: {
-                            ...(current && typeof current === "object"
-                              ? current
-                              : {}),
-                            series_number: value === "" ? null : Number(value),
-                          },
-                        });
-                      }}
-                      placeholder="Optional"
-                      type="number"
-                      value={itemSeriesNumber(item)}
-                    />
+                    <span className="text-sm font-medium">Series part</span>
+                    <div className="rounded-[10px] border bg-muted/30 px-3 py-2 text-sm">
+                      {!selectedId
+                        ? "Choose a series first"
+                        : itemSeriesNumber(item)
+                        ? `Part ${itemSeriesNumber(item)} of this series`
+                        : "Assigned automatically from publication order"}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      The part number follows publication date order. Adding an
+                      earlier-dated item or changing the publication date
+                      renumbers the series automatically.
+                    </p>
                   </div>
                 </div>
               );

@@ -16,10 +16,7 @@ import {
   getHouseStyle,
   listStyleExceptions,
 } from "@/server/style/settings";
-import {
-  listSeries,
-  seriesForItems,
-} from "@/server/series/service";
+import {listSeries} from "@/server/series/service";
 
 /**
  * Paths that always resolve on a microfeed site and are not content records.
@@ -84,10 +81,10 @@ export function checklistItemFromApiInput(input: unknown): ChecklistItem {
 }
 
 /**
- * The API input cannot carry category or series assignments, but an existing
- * item may already have them. Read the stored assignments when the payload
- * identifies an item, so the endpoint reports the item's real state instead of
- * a guaranteed `missing-category`.
+ * The API input cannot carry category assignments, but an existing item may
+ * already have them. Read the stored categories when the payload identifies an
+ * item, so the endpoint reports the item's real state instead of a guaranteed
+ * `missing-category`.
  */
 export async function checklistItemForApiInput(
   database: D1Database,
@@ -96,20 +93,10 @@ export async function checklistItemForApiInput(
   const item = checklistItemFromApiInput(input);
   const id = recordValue(input)?.id;
   if (typeof id !== "string" || id.length === 0) return item;
-  const [categories, series] = await Promise.all([
-    categoriesForItems(database, [id]),
-    seriesForItems(database, [id]),
-  ]);
-  const assignment = series.get(id);
+  const categories = await categoriesForItems(database, [id]);
   return {
     ...item,
     categories: (categories.get(id) ?? []).map((entry) => entry.id),
-    ...(assignment
-      ? {
-          series_id: assignment.series.id,
-          series_number: assignment.series_number,
-        }
-      : {}),
   };
 }
 

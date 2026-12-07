@@ -33,7 +33,8 @@ PR:
    in Admin, assignable to a post (max 2 per post).
 2. **Series** — a managed list of series stored in the database, shown in Admin.
    Series are typed (`post` or `podcast`) so posts and podcasts have separate
-   series. Each item in a series gets a series number.
+   series. An item's series part number is derived from its publication-order
+   position, never entered by hand.
 3. **Contact form** — a public form (name / email / message) that saves
    submissions to a new database table, viewable in Admin.
 4. **Media manager** — a global media library in Admin. Upload once, then reuse
@@ -52,8 +53,9 @@ PR:
    that I can group posts into a sequence.
 4. As a site owner, I want series to be typed as `post` or `podcast`, so that
    my writing series and podcast series stay separate.
-5. As a site owner, I want to assign a post to a series and give it a series
-   number, so that readers can follow the sequence.
+5. As a site owner, I want to assign a post to a series and have its part
+   number assigned automatically from publication order, so that readers can
+   follow the sequence and I cannot mistype a number.
 6. As a site owner, I want a public contact form (name / email / message), so
    that visitors can reach me.
 7. As a site owner, I want contact submissions stored in the database and
@@ -76,12 +78,13 @@ PR:
 - **Data model**: new tables `categories`, `series`, `item_categories`,
   `item_series`, `contact_messages`, and `media_library`, added via a new D1
   migration. `series.kind` distinguishes `post` vs `podcast`. `item_categories`
-  enforces a max of 2 categories per item. `item_series` stores the series
-  number.
+  enforces a max of 2 categories per item. `item_series` stores the assignment;
+  the part number is computed from publication order when the item is read.
 - **Admin**: new Admin pages for Categories, Series, Contact Messages, and
   Media Library, following the existing Admin routing and component patterns.
-- **Item editor**: add category picker (max 2), series picker, and series number
-  to the existing item editor, alongside the existing podcast-specific fields.
+- **Item editor**: add category picker (max 2) and a series picker that shows
+  the derived part number to the existing item editor, alongside the existing
+  podcast-specific fields.
 - **Contact form**: a public endpoint that validates and inserts into
   `contact_messages`; an Admin page lists and manages submissions.
 - **Media manager**: a global library backed by `media_library`; the item editor

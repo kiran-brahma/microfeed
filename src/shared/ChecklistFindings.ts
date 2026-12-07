@@ -25,7 +25,6 @@ export const CHECKLIST_FIELDS = [
   "seo.description",
   "seo.slug",
   "categories",
-  "series.series_number",
   "date_published",
 ] as const;
 export type ChecklistField = typeof CHECKLIST_FIELDS[number];
@@ -36,7 +35,6 @@ const CHECKLIST_BASE_RULES = [
   "missing-title",
   "missing-description",
   "missing-category",
-  "missing-series-number",
   "heading-skip",
   "slug-collision",
   "broken-internal-link",

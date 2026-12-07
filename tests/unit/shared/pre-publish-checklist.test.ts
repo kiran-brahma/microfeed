@@ -115,29 +115,6 @@ describe("pre-publish checklist", () => {
 
   });
 
-  it("flags a series item without a series number as blocking", () => {
-    for (const seriesNumber of [undefined, null, 0]) {
-      const finding = only(
-        checkItemForPublication(
-          item({series_id: "series-1", series_number: seriesNumber}),
-          context(),
-        ),
-        "missing-series-number",
-      );
-      expect(finding).toEqual({
-        field: "series.series_number",
-        message: "A series item needs a series number.",
-        rule: "missing-series-number",
-        severity: "block",
-      });
-    }
-
-    expect(checkItemForPublication(
-      item({series_id: "series-1", series_number: 2}),
-      context(),
-    )).toEqual([]);
-  });
-
   it("flags a heading level that skips a step as advisory", () => {
     const finding = only(
       checkItemForPublication(

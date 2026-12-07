@@ -31,6 +31,12 @@ export interface SeriesInput {
   slug?: string;
 }
 
+/**
+ * The series attached to an item. `series_number` is the item's 1-based
+ * position in the series' publication order, computed on read rather than
+ * entered by hand. Drafts and unlisted items have no public position and
+ * report `null`.
+ */
 export interface ItemSeriesRecord {
   series: SeriesRecord;
   series_number: number | null;
@@ -95,10 +101,4 @@ export function validateSeriesDescription(
     return `Series descriptions are limited to ${SERIES_DESCRIPTION_MAX_LENGTH} characters.`;
   }
   return null;
-}
-
-export function normalizeSeriesNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const number = Number(value);
-  return Number.isSafeInteger(number) && number >= 1 ? number : null;
 }

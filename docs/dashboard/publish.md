@@ -54,14 +54,16 @@ it suppressed, and the time in the editor's **Override history**, then saves the
 item as Published. **Advisory** findings are informational and never block.
 
 The rules are deterministic and make no network request. They cover missing
-structure such as a title, SEO description, category, or series number; broken
+structure such as a title, SEO description, or category; broken
 internal links; images without alternative text; placeholder text; a slug that
 collides with another item; a future publication date; repeated words; stray
 whitespace; straight quotes where the house style uses curly ones; and heading
 levels that skip a step. Earlier overrides remain listed under **Override
 history** in the checklist panel. Autosaving an Unpublished draft never runs the
 gate; only the Published transition does. The public feed and JSON item output
-gain no checklist fields.
+gain no checklist fields. A series part number is assigned automatically from
+publication order, so there is no series-number rule; see [Group posts into a
+series](#group-posts-into-a-series) below.
 
 The same rules can reflect the conventions you save under **Settings → House
 style**. House-style findings appear in their own group, and you can allow an
@@ -71,6 +73,20 @@ consistent](/dashboard/house-style/).
 API callers can run the same rules without writing anything by sending the item
 payload to `POST /api/v1/items/checklist/`. Findings are returned for the caller
 to act on and never block the request.
+
+## Group posts into a series
+
+Assign an item to a series in the editor's **Series** card. The list of series
+is managed under **Series** in the dashboard, and posts and podcasts keep
+separate series.
+
+You do not type a part number. It is the item's position among the series'
+published items, ordered by publication date, so Part 1 is the earliest post and
+the numbers always run in order. Adding an earlier-dated item or changing a
+publication date renumbers the series automatically; a draft has no part number
+until you publish it. Published series pages live at
+`/series/post/<series-slug>/` for posts and `/series/podcast/<series-slug>/` for
+podcasts.
 
 ## Upload media
 

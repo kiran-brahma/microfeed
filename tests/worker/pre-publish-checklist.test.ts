@@ -323,7 +323,7 @@ describe("public checklist endpoint", () => {
     }
   });
 
-  it("reads stored category and series assignments for an existing item", async () => {
+  it("reads stored category assignments for an existing item", async () => {
     await env.FEED_DB.batch([
       env.FEED_DB.prepare(
         "INSERT INTO items (id, status, data, public_path) VALUES (?, 1, ?, ?)",
@@ -336,16 +336,9 @@ describe("public checklist endpoint", () => {
         "INSERT INTO categories (id, name, slug) VALUES (?, ?, ?)",
       ).bind(CATEGORY_ID, "Check category", "check-category"),
       env.FEED_DB.prepare(
-        "INSERT INTO series (id, kind, name, slug) VALUES (?, 'post', ?, ?)",
-      ).bind(SERIES_ID, "Check series", "check-series"),
-      env.FEED_DB.prepare(
         "INSERT INTO item_categories (item_id, category_id, position) " +
           "VALUES (?, ?, 0)",
       ).bind(ITEM_ID, CATEGORY_ID),
-      env.FEED_DB.prepare(
-        "INSERT INTO item_series (item_id, series_id, series_number) " +
-          "VALUES (?, ?, ?)",
-      ).bind(ITEM_ID, SERIES_ID, 2),
     ]);
     try {
       const {body, response} = await check({
@@ -361,9 +354,6 @@ describe("public checklist endpoint", () => {
       await env.FEED_DB.batch([
         env.FEED_DB.prepare(
           "DELETE FROM item_categories WHERE item_id = ?",
-        ).bind(ITEM_ID),
-        env.FEED_DB.prepare(
-          "DELETE FROM item_series WHERE item_id = ?",
         ).bind(ITEM_ID),
         env.FEED_DB.prepare("DELETE FROM items WHERE id = ?").bind(ITEM_ID),
         env.FEED_DB.prepare(
