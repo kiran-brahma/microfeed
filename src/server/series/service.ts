@@ -250,7 +250,6 @@ export async function seriesForItems(
 ): Promise<Map<string, ItemSeriesRecord>> {
   const byItem = new Map<string, ItemSeriesRecord>();
   if (itemIds.length === 0) return byItem;
-  const placeholders = itemIds.map(() => "?").join(", ");
   const result = await database.prepare(`
     SELECT isr.item_id, s.id, s.kind, s.name, s.slug, s.description,
       s.created_at, s.updated_at,
@@ -272,11 +271,11 @@ export async function seriesForItems(
     FROM item_series isr
     JOIN series s ON s.id = isr.series_id
     JOIN items i ON i.id = isr.item_id
-    WHERE isr.item_id IN (${placeholders})
+    WHERE isr.item_id IN (SELECT value FROM json_each(?))
   `).bind(
     STATUSES.PUBLISHED,
     STATUSES.PUBLISHED,
-    ...itemIds,
+    JSON.stringify(itemIds),
   ).all();
   for (const row of result.results as Array<Record<string, unknown>>) {
     const itemId = String(row.item_id);
