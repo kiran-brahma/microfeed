@@ -616,6 +616,22 @@ describe("first-class local instances", () => {
     );
   });
 
+  it("preserves multiple custom domains in the saved configuration", async () => {
+    const {config} = await freshModules();
+    await config.writeConfig({
+      ...completedRemoteConfig(),
+      customDomain: "feed.example.com",
+      customDomains: ["feed.example.com", "www.feed.example.com"],
+    });
+
+    await expect(config.readConfig(false, "feed")).resolves.toEqual(
+      expect.objectContaining({
+        customDomain: "feed.example.com",
+        customDomains: ["feed.example.com", "www.feed.example.com"],
+      }),
+    );
+  });
+
   it("does not let a local sandbox override Cloudflare authentication", async () => {
     const {commands, config} = await freshModules();
     await config.writeConfig(completedRemoteConfig());

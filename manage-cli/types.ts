@@ -19,6 +19,8 @@ export interface MicrofeedConfig {
   adminPath: string;
   completedSteps: string[];
   customDomain: string | null;
+  /** Every attached public hostname; `customDomain` is the primary one. */
+  customDomains?: string[];
   deploymentEnvironment?: "preview" | "production";
   d1: {
     id: string;

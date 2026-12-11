@@ -393,23 +393,29 @@ export const CLI_COMMANDS: readonly CliCommandMetadata[] = [
     usage: "yarn manage migrate-pages [--pages-name <name>] [--project-name <name>] [options]",
   },
   {
-    changes: "Deploys the production Worker with a Cloudflare Custom Domain and updates local state.",
+    changes: "Deploys the production Worker with Cloudflare Custom Domains and updates local state.",
     details: [
-      "Refuses preview environments and stops for manual Pages detachment when the hostname is still attached to the recorded Pages project.",
-      "A pending password link is rotated to the final hostname after successful domain verification.",
+      "Refuses preview environments and stops for manual Pages detachment when a hostname is still attached to the recorded Pages project.",
+      "Use --hostnames to attach several hostnames; the first one becomes the primary public address. A single --hostname replaces the current set.",
+      "A pending password link is rotated to the final primary hostname after successful domain verification.",
     ],
     examples: [
       "yarn manage domain --instance personal --hostname feed.example.com",
+      "yarn manage domain --instance personal --hostnames feed.example.com,www.feed.example.com",
     ],
     name: "domain",
     options: [
       option("--instance <name>", "Select the production site."),
       option("--account-id <id>", "Confirm the exact saved Cloudflare account."),
-      option("--hostname <hostname>", "Set the exact custom hostname."),
-      option("--yes", "Skip optional post-deployment prompts."),
+      option("--hostname <hostname>", "Set one exact custom hostname."),
+      option(
+        "--hostnames <hosts>",
+        "Set every custom hostname as a comma-separated list; the first is primary.",
+      ),
+      option("--yes", "Skip optional post-deployment prompts and detachment confirmation."),
     ],
-    summary: "Configure and verify a production custom domain.",
-    usage: "yarn manage domain [--instance <name>] [--hostname <hostname>]",
+    summary: "Configure and verify production custom domains.",
+    usage: "yarn manage domain [--instance <name>] [--hostname <hostname> | --hostnames <hosts>]",
   },
   {
     changes: "Opens Cloudflare for a user-managed Access application; the CLI itself only guides and verifies.",

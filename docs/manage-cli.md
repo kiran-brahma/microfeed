@@ -1162,27 +1162,36 @@ side by side.
 
 ## `npx @microfeed/cli manage domain`
 
-**Purpose:** Configure and verify a production custom domain.
+**Purpose:** Configure and verify production custom domains.
 
-**Changes:** Deploys the production Worker with a Cloudflare Custom Domain and
+**Changes:** Deploys the production Worker with Cloudflare Custom Domains and
 updates local state.
 
-Configure and verify a Worker Custom Domain for production. Preview always uses
-its workers.dev URL. If the hostname remains attached to a recorded Pages
+Configure and verify Worker Custom Domains for production. Preview always uses
+its workers.dev URL. If a hostname remains attached to a recorded Pages
 project, the command stops and links to the manual Pages detachment screen.
 
+A Worker can keep several custom domains. Pass them as a comma-separated list to
+`--hostnames`; the first hostname becomes the primary public address used for
+links, verification, and the password-setup handoff. Repeating the command with
+all current hostnames keeps each one attached, while a single `--hostname`
+replaces the saved set and asks before detaching any hostname it omits.
+
 ```console
-npx @microfeed/cli manage domain [--instance <name>] [--hostname <hostname>]
+npx @microfeed/cli manage domain [--instance <name>] \
+  [--hostname <hostname> | --hostnames <hosts>]
 ```
 
 | Option | Meaning |
 | --- | --- |
 | `--instance <name>` | Select the production site. |
 | `--account-id <id>` | Confirm the exact saved account. |
-| `--hostname <hostname>` | Set the custom hostname without a path. |
-| `--yes` | Skip supported post-deployment prompts. |
+| `--hostname <hostname>` | Set one custom hostname without a path. |
+| `--hostnames <hosts>` | Set every custom hostname as a comma-separated list; the first one is primary. |
+| `--yes` | Skip supported post-deployment prompts and the detachment confirmation. |
 
-A pending browser password link is replaced with one using the final hostname.
+A pending browser password link is replaced with one using the final primary
+hostname.
 
 ## `npx @microfeed/cli manage access`
 

@@ -53,6 +53,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
+/**
+ * Deduplicates configured hostnames while keeping the primary first. Older
+ * configurations only stored `customDomain`; newer ones may also list every
+ * attached hostname in `customDomains`.
+ */
+function normalizedConfiguredHostnames(
+  primary: unknown,
+  additional: unknown,
+): string[] {
+  const values: unknown[] = [primary];
+  if (Array.isArray(additional)) values.push(...additional);
+  const seen = new Set<string>();
+  const hostnames: string[] = [];
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    const hostname = value.trim().toLowerCase().replace(/\.$/u, "");
+    if (!hostname || seen.has(hostname)) continue;
+    seen.add(hostname);
+    hostnames.push(hostname);
+  }
+  return hostnames;
+}
+
 export function validateLocalInstanceName(value: string): string | undefined {
   if (!LOCAL_INSTANCE_PATTERN.test(value)) {
     return "Use lowercase letters, numbers, and hyphens (1–63 characters).";
@@ -157,6 +180,13 @@ function validateConfig(
     value.localInstance;
   const accountId = hosting === "local" ? null : value.accountId;
   const nullableStrings = [value.customDomain, value.deploymentUrl];
+  const customDomainsValid = value.customDomains === undefined ||
+    (
+      Array.isArray(value.customDomains) &&
+      value.customDomains.every((hostname) =>
+        typeof hostname === "string" && hostname.trim().length > 0
+      )
+    );
   const validAccount = hosting === "local"
     ? value.accountId === null || value.accountId === "local"
     : typeof accountId === "string" &&
@@ -188,6 +218,7 @@ function validateConfig(
     nullableStrings.every(
       (entry) => entry === null || typeof entry === "string",
     ) &&
+    customDomainsValid &&
     typeof value.d1.reuse === "boolean" &&
     typeof value.r2.reuse === "boolean" &&
     Array.isArray(value.completedSteps) &&
@@ -258,6 +289,10 @@ function validateConfig(
       `Invalid ${source}. Run \`yarn manage init\` to repair it.`,
     );
   }
+  const normalizedCustomDomains = normalizedConfiguredHostnames(
+    value.customDomain,
+    value.customDomains,
+  );
   return {
     accountId: accountId as string | null,
     adminAuthMode: value.adminAuthMode as AdminAuthMode | undefined,
@@ -265,7 +300,10 @@ function validateConfig(
       typeof value.adminPath === "string" ? value.adminPath : undefined,
     ),
     completedSteps: normalizedCompletedSteps,
-    customDomain: value.customDomain as string | null,
+    customDomain: normalizedCustomDomains[0] ?? null,
+    ...(normalizedCustomDomains.length > 1
+      ? {customDomains: normalizedCustomDomains}
+      : {}),
     ...(value.deploymentEnvironment
       ? {
           deploymentEnvironment: value.deploymentEnvironment as
@@ -610,8 +648,29 @@ export function workerName(config: MicrofeedConfig): string {
   return config.workerName ?? config.projectName;
 }
 
+/**
+ * Every public hostname the Worker should keep attached. The primary domain
+ * comes first so callers can use the first entry for public links and
+ * verification.
+ */
+export function customDomainHostnames(config: MicrofeedConfig): string[] {
+  return normalizedConfiguredHostnames(
+    config.customDomain,
+    config.customDomains,
+  );
+}
+
+export function customDomainRoutes(
+  config: MicrofeedConfig,
+): Array<{custom_domain: true; pattern: string}> {
+  return customDomainHostnames(config).map((pattern) => ({
+    custom_domain: true as const,
+    pattern,
+  }));
+}
+
 export function workersDevEnabled(config: MicrofeedConfig): boolean {
-  return config.customDomain === null;
+  return customDomainHostnames(config).length === 0;
 }
 
 export function workersCacheEnabled(config: MicrofeedConfig): boolean {
@@ -740,10 +799,9 @@ export async function generateWranglerConfig(
     .replaceAll(path.sep, "/") || ".";
   const effectiveAdminAuthMode = adminAuthMode(config);
   const secrets = requiredSecrets(config);
-  const routes = config.customDomain
-    ? JSON.stringify([
-        {custom_domain: true, pattern: config.customDomain},
-      ], null, 2)
+  const configuredRoutes = customDomainRoutes(config);
+  const routes = configuredRoutes.length > 0
+    ? JSON.stringify(configuredRoutes, null, 2)
     : "[]";
   const r2Binding = config.completedSteps.includes("r2-ready")
     ? `"r2_buckets": ${JSON.stringify([
